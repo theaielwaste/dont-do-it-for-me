@@ -135,14 +135,14 @@ Neovim and git can be on at the same time. When both are on, the tutor teaches w
 
 `/mode nvim` and `/mode git` switch to that one subject and turn the other off. `/mode both` turns both on. "neovim mode on" and "git mode off" still change one flag.
 
-If you sit down with nothing in particular, or you type `/practice`, the tutor gives you one short drill from your progress file. You type it. For Neovim it writes a tiny practice text. For git it tells you to make a throwaway repo with `mktemp -d` and `git init`, not your real project. If it is unsure, it offers 2 or 3 choices. When you finish, that lesson is saved in the progress file.
+If you sit down with nothing in particular, or you type `/practice`, the tutor gives you one short drill from your progress file. It names the goal and the commands, then asks once how you want to tackle it: examples first, hints as you go, or on your own. Your usual choice is saved on the progress file as `preference` and suggested next time. You can still pick a different one, or switch by saying so. You type it. The tutor does not do the drill for you. After examples or hints, you can try the same goal again with no hints. If the file does not show `hjkl`, `gg` and `G`, or yank, paste, and the clipboard, a Neovim drill covers those first, including copying text out of Neovim on WSL. For Neovim it writes a tiny practice text. For git it tells you to make a throwaway repo with `mktemp -d` and `git init`, not your real project. If it is unsure which subject, it offers 2 or 3 choices. When you finish, that lesson is saved in the progress file.
 
 On the first chat it asks where you are (basic through expert) and what you want (basics, everyday use, or expert). If you are unsure, it assumes intermediate and everyday use. Calling yourself an expert does not turn the git guard off.
 
 Before a step that is worth learning, it offers three choices, with a time on the first two:
 
 - **Do it for me** — it does the step, then tells you what changed.
-- **Teach me** — you pick quick (about 5 minutes), standard (about 15), or a deep dive (30 or more) before skill and pace are applied. You type the commands. On a standard or deep lesson it asks what you ran. It cannot see your editor.
+- **Teach me** — you pick quick (about 5 minutes), standard (about 15), or a deep dive (30 or more) before skill and pace are applied. It names the goal and the commands, then asks once: examples first, hints as you go, or on your own. You type the commands. After examples or hints you can try once more with no hints. On a standard or deep lesson it asks what you ran. It cannot see your editor.
 - **Not now** — it does the task and skips the lesson.
 
 Those minute counts are the intermediate starting points. Basic lessons run longer, expert lessons shorter. After two finished lessons in that mode, the estimates can move toward how long they actually took.
@@ -151,7 +151,7 @@ It will not offer a lesson on every command. The cap is 2 lesson offers in 12 ho
 
 ## Progress file
 
-Progress lives in a plain file on your machine: `~/.local/share/dont-do-it-for-me/progress.md`. If `XDG_DATA_HOME` is set, the file is `$XDG_DATA_HOME/dont-do-it-for-me/progress.md`. You can point `DDIFM_PROGRESS` at another path. The file holds skill, goal, setup, the current mode, lesson times, and when a lesson was offered. It does not hold your name or email.
+Progress lives in a plain file on your machine: `~/.local/share/dont-do-it-for-me/progress.md`. If `XDG_DATA_HOME` is set, the file is `$XDG_DATA_HOME/dont-do-it-for-me/progress.md`. You can point `DDIFM_PROGRESS` at another path. The file holds skill, goal, setup, the current mode, lesson times, when a lesson was offered, and the usual way you tackle a drill (`preference`: examples, hints, or own). It does not hold your name or email.
 
 If the chatbot can read and write files, it should load this file at the start of a chat and update it as you go. If it cannot, paste the card from the last chat, and save the updated card when you are done. The optional server also writes this file, next to its SQLite file. Delete the file (and `learner.sqlite`, if you use the server) to reset progress.
 
@@ -184,7 +184,7 @@ Before a guarded command it names the command, says what you will lose, offers a
 
 ## Privacy
 
-Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or under `XDG_DATA_HOME`). `progress.md` is the readable file. The optional server also keeps `learner.sqlite` and keeps the two in step. They contain skill level, goal, setup path, the current mode, which modes are on, lesson minute counts, and when a lesson was offered. They do not contain your name, your email, or an account. Nothing is sent off the machine. Delete those files to wipe progress. Backups of your Neovim and git config live next to them, under `backups/`, and those copies can contain whatever was already in your config.
+Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or under `XDG_DATA_HOME`). `progress.md` is the readable file. The optional server also keeps `learner.sqlite` and keeps the two in step. They contain skill level, goal, setup path, the current mode, which modes are on, lesson minute counts, when a lesson was offered, and the tackle preference (examples, hints, or own). They do not contain your name, your email, or an account. Nothing is sent off the machine. Delete those files to wipe progress. Backups of your Neovim and git config live next to them, under `backups/`, and those copies can contain whatever was already in your config.
 
 ## Layout
 

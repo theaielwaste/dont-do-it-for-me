@@ -1,5 +1,7 @@
 import pytest
 
+from pathlib import Path
+
 from dont_do_it_for_me.progress import (
     default_progress_path,
     mode_message,
@@ -79,6 +81,23 @@ def test_progress_round_trip_and_rejects_personal_fields():
     assert parsed["lessons"][0]["topic"] == "relative numbers"
     assert parsed["lessons"][0]["actual_minutes"] == 10
     assert parsed["offers"][0]["task_key"] == "git:rebase-main"
+    assert "preference: -" in text
+    assert parsed["preference"] is None
+    chosen = render_progress(
+        skill_level="basic",
+        goal="basics",
+        setup_path="hand",
+        current_mode="neovim",
+        neovim_mode=True,
+        git_mode=False,
+        lessons=[],
+        offers=[],
+        preference="hints",
+    )
+    assert "preference: hints" in chosen
+    assert parse_progress(chosen)["preference"] == "hints"
+    with pytest.raises(ValueError):
+        parse_progress("ddifm progress\npreference: wizard\n")
     try:
         parse_progress("ddifm progress\nemail: hidden\n")
         raise AssertionError("expected email to be rejected")
@@ -136,6 +155,19 @@ offers:
     assert single_parsed["current_mode"] == "git"
     assert single_parsed["neovim_mode"] is False
     assert single_parsed["git_mode"] is True
+
+
+def test_documented_progress_cards_parse():
+    repo = Path(__file__).resolve().parents[2]
+    for relative in ("SKILL.md", "prompts/system-prompt.md"):
+        text = (repo / relative).read_text(encoding="utf-8")
+        start = text.index("ddifm progress\n")
+        card = text[start : text.index("```", start)]
+        parsed = parse_progress(card)
+        assert parsed["skill_level"] == "intermediate"
+        assert parsed["current_mode"] == "git"
+        assert parsed["preference"] is None
+        assert "preference: -" in card
 
 
 def test_progress_path_uses_xdg_and_override(monkeypatch, tmp_path):
