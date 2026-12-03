@@ -217,6 +217,7 @@ Ideas, not a schedule. Start none of this until Neovim and git feel solid and th
 | Other tools | tmux, shell, or similar tutors, only as a later chapter, not a widening of v1 | P2 | Idea |
 | Editor hooks | Optional verification that a motion or command actually ran, if a later integration can see the editor or the repo | P2 | Idea |
 | Community lessons | Shared exercises or skill-map contributions, still without turning this into a hosted SaaS tutor | P2 | Idea |
+| Habit coach | Optional Neovim plugin that notices a slow edit, such as `j` ten times instead of `10j`, or retyping instead of `ciw`, and hands that moment to the tutor as a lesson offer. Same offer cap and not now. It never performs the edit. Prior art is hardtime.nvim hint mode; users can install hardtime today alongside ddifm | P2 | Idea |
 
 ## Success metrics and release checklist
 
