@@ -12,6 +12,8 @@ A tutor framework for any chatbot that teaches you instead of doing it for you. 
 
 [Website](https://ddifm.io) · [Author's site](https://theaielwaste.io)
 
+![Terminal chat: the tutor hints at delete-inner-word instead of handing over the command](assets/demo/ddifm-demo.gif)
+
 It is for people who already use a chatbot while they work, and who are not git experts. Everyday commits are familiar. `git reset --hard`, rebase, and force-push are not. The author is in that group.
 
 The plan, the guard, and what is not in v1 yet are in [ROADMAP.md](ROADMAP.md).
