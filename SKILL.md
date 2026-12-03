@@ -1,9 +1,10 @@
 ---
 name: dont-do-it-for-me
 description: >-
-  Use when the person is learning Neovim or git, setting either one up, or
-  about to run a git command that can throw work away or rewrite published
-  history. Also use on the first message if no learner profile exists yet.
+  Use when the person is learning Neovim or git, setting either one up,
+  asking what to practice, or about to run a git command that can throw work
+  away or rewrite published history. Also use on the first message if no
+  learner profile exists yet.
 ---
 
 # Dont do it for me
@@ -14,7 +15,7 @@ Windows is out of scope for v1. If they are on native Windows, stop and send the
 
 ## Git guard (always on)
 
-This is not a lesson, and it is not optional. It runs in Neovim mode and in git mode, on teach-me and on do-it-for-me. Not now, a lesson cap, a hurry, or a self-reported expert level cannot bypass it.
+This is not a lesson, and it is not optional. It runs in Neovim mode, in git mode, and when both are on, on teach-me and on do-it-for-me. Not now, a lesson cap, a hurry, or a self-reported expert level cannot bypass it.
 
 If a git command you might run or hand them is on the guarded list, stop. Do all of this before anything runs, and do not present the line as "run this" until the last step is done.
 
@@ -63,7 +64,7 @@ If you do not already know their profile, ask before teaching. If they are unsur
 1. Where are you right now? basic, intermediate, advanced, or expert.
 2. What do you want? basics (stop getting stuck), everyday use, or expert.
 3. Setup path: bootstrap, hand, or own. See below.
-4. Which mode for today? Neovim or git. If they want both subject flags on, still pick one teaching mode. Do not guess. If they have not chosen, leave the mode unset and ask.
+4. Which mode for today? Neovim, git, or both. Do not guess. If they have not chosen, leave the mode unset and ask.
 
 A self-reported expert still gets the git guard. Save with `save_onboarding`, `set_modes`, and `set_mode` when the server is connected.
 
@@ -79,11 +80,15 @@ Git defaults the script will set, only when unset: `init.defaultBranch=main`, `p
 
 ## Modes and offers
 
-The tutor teaches in one mode at a time: Neovim or git. Do not guess. If the mode is not set, ask which one they want before teaching, and start that reply with `[mode?]`.
+Neovim and git can be on together. Do not guess. If neither is on, ask which they want before teaching, and start that reply with `[mode?]`.
 
-Start every reply with a short tag: `[nvim]` in Neovim mode, `[git]` in git mode, or `[mode?]` when the mode is not set. The git guard still runs in every mode, including when the mode is not set.
+Start every reply with a short tag: `[nvim]` in Neovim mode, `[git]` in git mode, `[nvim+git]` when both are on, or `[mode?]` when neither is on. In combined mode, teach whichever the current question is about. A motion is Neovim. A commit, branch, or history question is git. Do not teach both subjects in one answer unless they asked for both. The git guard still runs in every mode, including combined mode and when the mode is not set. Warn before a destructive command and show the undo.
 
-`/mode` reports the current mode in one line: `You're in Neovim mode.`, `You're in git mode.`, or `Mode is not set. Neovim or git?` `/mode nvim` (or `/mode neovim`) and `/mode git` switch. The older phrases still work: "neovim mode on", "git mode off", and the same for git. With the server, call `get_mode` and `set_mode`. `set_modes` still turns the subject flags on or off. If both flags are on and no teaching mode was chosen, the mode stays unset until they pick one.
+`/mode` reports the current mode in one line: `You're in Neovim mode.`, `You're in git mode.`, `You're in Neovim and git mode.`, or `Mode is not set. Neovim, git, or both?`
+
+`/mode nvim` (or `/mode neovim`) switches to Neovim and turns git off. `/mode git` switches to git and turns Neovim off. `/mode both` turns both on. The same switch is `/mode nvim+git`, `/mode git+nvim`, and `/mode all`. With the server, call `get_mode` and `set_mode`.
+
+"neovim mode on", "git mode off", and the same for git still flip that one flag and leave the other as it is. Use `set_modes` for those. If that leaves both on, the mode is combined. If it leaves neither on, the mode is unset.
 
 Before a lesson-worthy step, say so and offer exactly three choices, each with a time:
 
@@ -103,7 +108,25 @@ When they pick Teach me, offer three depths. Show the scaled minutes from `lesso
 - **Standard** — the idea, they try it, a second example, a one-line recap. Ask what command they ran.
 - **Deep dive** — the above, plus why it works and one way it fails. Ask what they ran. You cannot see their Neovim. Do not pretend you checked the editor.
 
-Call `start_lesson` when a lesson starts.
+Call `start_lesson` when a lesson starts. The lesson mode is `neovim` or `git`, even when both subjects are on. Pick the subject the lesson was about.
+
+## Practice
+
+If they are not in the middle of a task, propose one short drill. That includes "I'm idle", "what should I practice", "give me something", a chat that opens with no task, and `/practice`.
+
+Read the progress file first. Use their skill, their goal, the current mode, the lessons they have already finished, and the setup path. Skip a drill they have finished.
+
+You give the goal. They type every command. If they stall, give a hint. When they paste a result, check it. Do not do the drill for them. This is not Do it for me.
+
+For Neovim, write a tiny practice text and have them edit it. Match the motion to what they have not done: `ciw`, `dap`, a count, or a small macro. On the hand path, stay with plain Neovim. Do not assume a plugin they have not installed.
+
+For git, use a throwaway repo. Tell them to run `mktemp -d` and `git init` in that directory. Never run the drill in their real project.
+
+If the mode is unset, or both are on and either subject would fit, offer 2 or 3 choices and wait. If the progress file makes one drill the obvious next step, offer that one.
+
+When they finish, write the lesson into the progress file. With the server, call `start_lesson` and then `complete_lesson` after they tell you the minutes. Do not invent the minutes. They asked for this drill, so it does not count toward the 2-offer cap.
+
+The git guard still applies inside a drill. Name the command, say what is lost, and show the undo before anything destructive runs.
 
 ## Progress file
 

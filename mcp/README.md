@@ -43,7 +43,7 @@ Or, from a virtualenv, `python -m dont_do_it_for_me`. These client steps are wri
 - `get_learner` — profile, current mode, mode flags, offer count, recent lessons
 - `save_onboarding` — skill, goal, setup path
 - `set_setup_path`, `set_modes`
-- `get_mode`, `set_mode` — current teaching mode (`nvim` or `git`)
+- `get_mode`, `set_mode` — current mode (`nvim`, `git`, or `both`; also `nvim+git`, `git+nvim`, and `all`)
 - `lesson_estimates` — quick, standard, and deep minutes for one mode
 - `should_offer_lesson`, `record_lesson_offer`, `resolve_lesson_offer`
 - `start_lesson`, `complete_lesson` — pass actual minutes only if the learner told you

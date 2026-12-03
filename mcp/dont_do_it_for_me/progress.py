@@ -14,17 +14,26 @@ import re
 from pathlib import Path
 from typing import Any
 
-MODE_ALIASES = {"nvim": "neovim", "neovim": "neovim", "git": "git"}
+# Lesson lines stay one subject. Combined mode is a teaching mode, not a lesson.
+SUBJECT_ALIASES = {"nvim": "neovim", "neovim": "neovim", "git": "git"}
+CURRENT_MODE_ALIASES = {
+    **SUBJECT_ALIASES,
+    "both": "both",
+    "nvim+git": "both",
+    "git+nvim": "both",
+    "all": "both",
+}
 # User-facing names for /mode, the reply tag, and the progress file.
-DISPLAY_MODE = {"neovim": "nvim", "git": "git"}
-MODE_TAG = {"neovim": "[nvim]", "git": "[git]"}
+DISPLAY_MODE = {"neovim": "nvim", "git": "git", "both": "both"}
+MODE_TAG = {"neovim": "[nvim]", "git": "[git]", "both": "[nvim+git]"}
 UNKNOWN_TAG = "[mode?]"
 UNKNOWN_MODE = "unset"
 MODE_MESSAGE = {
     "neovim": "You're in Neovim mode.",
     "git": "You're in git mode.",
+    "both": "You're in Neovim and git mode.",
 }
-UNKNOWN_MESSAGE = "Mode is not set. Neovim or git?"
+UNKNOWN_MESSAGE = "Mode is not set. Neovim, git, or both?"
 
 _LESSON_LINE = re.compile(
     r"^(?P<started>\S+)\s+\|\s+(?P<mode>\S+)\s+\|\s+(?P<depth>\S+)\s+\|\s+"
@@ -49,12 +58,19 @@ def default_progress_path() -> Path:
 
 
 def normalize_mode(value: str) -> str:
+    """Lesson subject. Neovim and git stay separate here."""
     key = value.strip().casefold()
-    if key in {UNKNOWN_MODE, "unknown", "none", ""}:
+    if key not in SUBJECT_ALIASES:
         raise ValueError("mode must be nvim or git")
-    if key not in MODE_ALIASES:
-        raise ValueError("mode must be nvim or git")
-    return MODE_ALIASES[key]
+    return SUBJECT_ALIASES[key]
+
+
+def normalize_current_mode(value: str) -> str:
+    """Teaching mode for /mode, including both subjects at once."""
+    key = value.strip().casefold()
+    if key in {UNKNOWN_MODE, "unknown", "none", ""} or key not in CURRENT_MODE_ALIASES:
+        raise ValueError("mode must be nvim, git, or both")
+    return CURRENT_MODE_ALIASES[key]
 
 
 def try_normalize_mode(value: str | None) -> str | None:
@@ -63,7 +79,7 @@ def try_normalize_mode(value: str | None) -> str | None:
     text = value.strip().casefold()
     if text in {UNKNOWN_MODE, "unknown", "none", ""}:
         return None
-    return normalize_mode(value)
+    return normalize_current_mode(value)
 
 
 def display_mode(mode: str | None) -> str | None:
@@ -87,22 +103,42 @@ def mode_message(mode: str | None) -> str:
 def resolve_current_mode(
     current_mode: str | None, neovim_mode: bool, git_mode: bool
 ) -> str | None:
+    """Flags decide the mode. Both on is combined mode, not an unanswered question.
+
+    A stored ``both`` still counts when the flags were never written. A stored
+    single mode does not override two flags that are already on, and it does
+    not keep a mode alive after both flags are off.
+    """
     stored = try_normalize_mode(current_mode) if current_mode else None
-    if stored is not None:
-        return stored
+    if neovim_mode and git_mode:
+        return "both"
     if neovim_mode and not git_mode:
         return "neovim"
     if git_mode and not neovim_mode:
         return "git"
+    if stored == "both":
+        return "both"
     return None
 
 
 def current_mode_from_flags(neovim: bool, git: bool) -> str | None:
+    if neovim and git:
+        return "both"
     if neovim and not git:
         return "neovim"
     if git and not neovim:
         return "git"
     return None
+
+
+def flags_for_mode(mode: str | None) -> tuple[bool, bool]:
+    if mode == "both":
+        return True, True
+    if mode == "neovim":
+        return True, False
+    if mode == "git":
+        return False, True
+    return False, False
 
 
 def on_off(value: bool) -> str:
@@ -130,6 +166,7 @@ def render_progress(
     offers: list[dict[str, Any]],
 ) -> str:
     resolved = resolve_current_mode(current_mode, neovim_mode, git_mode)
+    neovim_mode, git_mode = flags_for_mode(resolved)
     lesson_lines = _render_lessons(lessons)
     offer_lines = _render_offers(offers)
     return (
@@ -194,11 +231,13 @@ def parse_progress(text: str) -> dict[str, Any]:
     if "modes" in fields and "neovim mode" not in fields and "git mode" not in fields:
         neovim, git = _parse_modes_summary(fields["modes"])
     current = try_normalize_mode(fields["current mode"]) if "current mode" in fields else None
+    resolved = resolve_current_mode(current, neovim, git)
+    neovim, git = flags_for_mode(resolved)
     return {
         "skill_level": _blank(fields.get("skill")),
         "goal": _blank(fields.get("goal")),
         "setup_path": _blank(fields.get("setup")),
-        "current_mode": resolve_current_mode(current, neovim, git),
+        "current_mode": resolved,
         "neovim_mode": neovim,
         "git_mode": git,
         "lessons": lessons,

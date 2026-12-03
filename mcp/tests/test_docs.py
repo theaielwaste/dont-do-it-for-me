@@ -77,17 +77,39 @@ def test_skill_and_prompt_share_mode_command_and_progress_file():
         "/mode",
         "/mode nvim",
         "/mode git",
+        "/mode both",
+        "/mode nvim+git",
+        "/mode git+nvim",
+        "/mode all",
         "[nvim]",
         "[git]",
+        "[nvim+git]",
         "[mode?]",
-        "Mode is not set. Neovim or git?",
+        "You're in Neovim and git mode.",
+        "Mode is not set. Neovim, git, or both?",
+        "/practice",
+        "mktemp -d",
+        "git init",
         "progress.md",
         "XDG_DATA_HOME",
     ):
         assert phrase in skill, phrase
         assert phrase in prompt, phrase
         assert phrase in readme, phrase
+    assert "## Commands" in readme
+    assert "## Set it up once" in readme
+    for phrase in (
+        "custom GPT",
+        "Project",
+        "Gemini",
+        "Gem",
+        "Claude Desktop",
+        "VS Code",
+        "web chatbot",
+    ):
+        assert phrase in readme, phrase
     mcp = _text("mcp/README.md")
     assert "get_mode" in mcp
     assert "set_mode" in mcp
+    assert "both" in mcp
     assert "progress.md" in mcp

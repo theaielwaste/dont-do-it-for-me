@@ -20,16 +20,18 @@ from dont_do_it_for_me.store import Store
 INSTRUCTIONS = """\
 Local tutor memory for dont-do-it-for-me. The teaching rules and the git guard
 live in the skill or system prompt. The guard is always on, at every skill
-level, in both modes, including when the person asked you to do it for them.
+level, in Neovim mode, in git mode, and when both are on, including when the
+person asked you to do it for them.
 Before a command review_git_command marks guarded, stop. Say what will be lost,
 the safer alternative, the undo, and offer a backup branch or stash. Wait for
 an explicit yes to that exact command.
 Windows is out of scope. Tell a Windows user to install WSL (Ubuntu) and work
 inside it. Do not invent a name or an email. Do not invent how long a lesson
 took. This file stays on the machine and stores skill, goal, setup path, modes,
-lesson minutes, offer times, and the current teaching mode. A progress.md
-file is kept next to the SQLite file. Do not guess the mode: call get_mode,
-and if it is not set, ask Neovim or git.
+lesson minutes, offer times, and the current mode. A progress.md file is
+kept next to the SQLite file. Do not guess the mode: call get_mode, and if
+it is not set, ask Neovim, git, or both. Both on means teach whichever the
+question is about. The git guard still runs, and it still shows the undo.
 """
 
 mcp = MCPServer(
@@ -42,7 +44,7 @@ SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 Goal = Literal["basics", "everyday", "expert"]
 SetupPath = Literal["bootstrap", "hand", "own"]
 ModeName = Literal["neovim", "git"]
-TeachingMode = Literal["nvim", "neovim", "git"]
+TeachingMode = Literal["nvim", "neovim", "git", "both", "nvim+git", "git+nvim", "all"]
 Depth = Literal["quick", "standard", "deep"]
 OfferOutcome = Literal["teach", "do_it", "not_now"]
 
@@ -90,7 +92,7 @@ def get_mode() -> dict:
 
 @mcp.tool()
 def set_mode(mode: TeachingMode) -> dict:
-    """Switch the current teaching mode to nvim or git. Also accepts neovim."""
+    """Switch to nvim, git, or both. nvim and git turn the other off. both, nvim+git, git+nvim, and all turn both on."""
     return _guard(_store().set_mode, mode)
 
 
@@ -160,14 +162,17 @@ Ask, in order:
    bootstrap (latest stable Neovim and kickstart.nvim, plus git defaults),
    hand (plain Neovim, no kickstart),
    or own (AstroNvim, LazyVim, or their own files — change nothing).
-4. Which mode for today? Neovim or git. If they want both flags on, still pick
-   one teaching mode for now. Do not guess. If they have not chosen, leave the
-   mode unset and ask.
+4. Which mode for today? Neovim, git, or both. Do not guess. If they have not
+   chosen, leave the mode unset and ask.
 
-A self-reported expert still gets the git guard.
+A self-reported expert still gets the git guard. In combined mode, teach
+whichever the question is about. The guard still names the command and shows
+the undo.
 Save the answers with save_onboarding, set_modes, and set_mode.
+set_mode accepts nvim, git, or both (also nvim+git, git+nvim, and all).
+nvim and git turn the other subject off. both turns both on.
 Use get_mode or /mode to report the current mode. Start every reply with
-[nvim], [git], or [mode?] when the mode is not set.
+[nvim], [git], [nvim+git], or [mode?] when neither subject is on.
 Do not invent a name or an email.
 """
 

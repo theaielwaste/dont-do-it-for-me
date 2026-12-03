@@ -80,6 +80,51 @@ async def test_mode_tools_switch_and_report(db_path):
         assert switched["mode_tag"] == "[nvim]"
         reported = _payload(await client.call_tool("get_mode", {}))
         assert reported["message"] == "You're in Neovim mode."
+        both = _payload(await client.call_tool("set_mode", {"mode": "both"}))
+        assert both["current_mode"] == "both"
+        assert both["mode_tag"] == "[nvim+git]"
+        assert both["message"] == "You're in Neovim and git mode."
+        assert both["neovim_mode"] is True
+        assert both["git_mode"] is True
+        alias = _payload(await client.call_tool("set_mode", {"mode": "git+nvim"}))
+        assert alias["current_mode"] == "both"
+        only = _payload(await client.call_tool("set_mode", {"mode": "git"}))
+        assert only["current_mode"] == "git"
+        assert only["neovim_mode"] is False
+        assert only["git_mode"] is True
+
+
+@pytest.mark.anyio
+async def test_practice_lesson_is_stored(db_path):
+    async with Client(mcp, raise_exceptions=True) as client:
+        await client.call_tool(
+            "save_onboarding",
+            {"skill_level": "intermediate", "goal": "everyday", "setup_path": "hand"},
+        )
+        await client.call_tool("set_mode", {"mode": "nvim"})
+        started = _payload(
+            await client.call_tool(
+                "start_lesson",
+                {"topic": "delete a paragraph with dap", "mode": "neovim", "depth": "quick"},
+            )
+        )
+        finished = _payload(
+            await client.call_tool(
+                "complete_lesson",
+                {"lesson_id": started["lesson_id"], "actual_minutes": 5},
+            )
+        )
+        assert finished["actual_minutes"] == 5
+        learner = _payload(await client.call_tool("get_learner", {}))
+        assert learner["recent_lessons"][0]["topic"] == "delete a paragraph with dap"
+        assert learner["recent_lessons"][0]["completed"] is True
+        progress = (db_path.parent / "progress.md").read_text(encoding="utf-8")
+        assert "delete a paragraph with dap" in progress
+        rejected = await client.call_tool(
+            "start_lesson",
+            {"topic": "both at once", "mode": "both", "depth": "quick"},
+        )
+        assert rejected.is_error is True
 
 
 @pytest.mark.anyio
