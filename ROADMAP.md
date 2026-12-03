@@ -250,19 +250,6 @@ Exploratory. I may never build this. Practice happens at a keyboard, so a phone 
 | Progress view | A view of progress, synced from the local progress file. I have not decided how the sync works, and I do not want an account | P2 | Exploratory |
 | Reminders | A reminder to sit down and practice. It does not teach the step | P2 | Exploratory |
 
-### Paid extras (on Gumroad, later)
-
-Not started. On hold. The tutor stays free, and this repo stays open source. I am not putting the core behind a paywall, and I am not selling anything until Neovim and git feel solid.
-
-If I sell something later, it would be an extra, on Gumroad. Using the tutor would not require buying it.
-
-| Task | Description | Priority | Status |
-| --- | --- | --- | --- |
-| Cheat sheets and drill packs | Printable Neovim and git cheat sheets, and drill packs. This is the first extra I would make, if I make any | P3 | On hold |
-| Premium topic modules | Extra topic modules, sold one at a time or as a bundle. The modules in this repo stay free | P3 | On hold |
-| 30-day course | A guided 30-day Neovim and git course. ddifm is the practice partner. It does not do the steps | P3 | On hold |
-| Support listing | Pay what you want, for someone who wants to chip in. Not required | P3 | On hold |
-
 ## Success metrics and release checklist
 
 There are no user counts to report yet, and this plan does not invent any. Success is whether the tutor is still on after a week, whether people learn a step they can repeat, and whether a guarded command never slips through.
