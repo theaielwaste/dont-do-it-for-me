@@ -28,7 +28,7 @@ from dont_do_it_for_me.progress import (
     display_mode,
     mode_message,
     mode_tag,
-    normalize_mode,
+    normalize_current_mode,
     parse_progress,
     render_progress,
     resolve_current_mode,
@@ -124,20 +124,41 @@ class Store:
         columns = [row[1] for row in conn.execute("PRAGMA table_info(profile)")]
         if "current_mode" not in columns:
             conn.execute("ALTER TABLE profile ADD COLUMN current_mode TEXT")
-            conn.execute(
-                """
-                UPDATE profile
-                SET current_mode = 'neovim'
-                WHERE current_mode IS NULL AND neovim_mode = 1 AND git_mode = 0
-                """
-            )
-            conn.execute(
-                """
-                UPDATE profile
-                SET current_mode = 'git'
-                WHERE current_mode IS NULL AND neovim_mode = 0 AND git_mode = 1
-                """
-            )
+        # Flags are the source of truth. Both on becomes combined mode, including
+        # an older row that had picked one teaching mode while both flags were on.
+        # A single flag stays that one mode. Neither flag clears a stale mode.
+        conn.execute(
+            """
+            UPDATE profile
+            SET current_mode = 'both'
+            WHERE neovim_mode = 1 AND git_mode = 1
+              AND (current_mode IS NULL OR current_mode != 'both')
+            """
+        )
+        conn.execute(
+            """
+            UPDATE profile
+            SET current_mode = 'neovim'
+            WHERE neovim_mode = 1 AND git_mode = 0
+              AND (current_mode IS NULL OR current_mode != 'neovim')
+            """
+        )
+        conn.execute(
+            """
+            UPDATE profile
+            SET current_mode = 'git'
+            WHERE neovim_mode = 0 AND git_mode = 1
+              AND (current_mode IS NULL OR current_mode != 'git')
+            """
+        )
+        conn.execute(
+            """
+            UPDATE profile
+            SET current_mode = NULL
+            WHERE neovim_mode = 0 AND git_mode = 0
+              AND current_mode IS NOT NULL
+            """
+        )
 
     def get_profile(self, *, now: datetime | None = None) -> dict:
         moment = _utc(now)
@@ -248,29 +269,25 @@ class Store:
         }
 
     def set_mode(self, mode: str, *, now: datetime | None = None) -> dict:
-        current = normalize_mode(mode)
+        current = normalize_current_mode(mode)
         moment = _stamp(_utc(now))
+        if current == "neovim":
+            neovim, git = 1, 0
+        elif current == "git":
+            neovim, git = 0, 1
+        else:
+            neovim, git = 1, 1
         with self._connect() as conn:
             self._import_progress_if_empty(conn)
             self._ensure_profile_row(conn, moment)
-            if current == "neovim":
-                conn.execute(
-                    """
-                    UPDATE profile
-                    SET current_mode = ?, neovim_mode = 1, updated_at = ?
-                    WHERE id = 1
-                    """,
-                    (current, moment),
-                )
-            else:
-                conn.execute(
-                    """
-                    UPDATE profile
-                    SET current_mode = ?, git_mode = 1, updated_at = ?
-                    WHERE id = 1
-                    """,
-                    (current, moment),
-                )
+            conn.execute(
+                """
+                UPDATE profile
+                SET current_mode = ?, neovim_mode = ?, git_mode = ?, updated_at = ?
+                WHERE id = 1
+                """,
+                (current, neovim, git, moment),
+            )
         return self.get_mode(now=now)
 
     def lesson_estimates(self, mode: str) -> dict:

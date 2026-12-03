@@ -36,6 +36,17 @@ python -m pip install -e "./mcp[dev]"
 
 The server speaks on stdin and stdout. Do not expose it on a network port. The tutor still works if you never start it.
 
+## Set it up once
+
+You do not have to paste the prompt at the start of every chat. Put the instructions where the product keeps them.
+
+- **ChatGPT.** Put [prompts/system-prompt.md](prompts/system-prompt.md) in a custom GPT's instructions, or in a Project's instructions.
+- **Claude.** Put that same text in a Project's instructions, or add [SKILL.md](SKILL.md) as a skill.
+- **Gemini.** Put the prompt in a Gem's instructions.
+- **Claude Desktop, Cursor, and VS Code.** These can also run the optional MCP server on your machine, so the tutor can read and update your progress file. The server setup is in [mcp/README.md](mcp/README.md).
+
+That server is a program on your computer. A web chatbot cannot connect to it yet. ChatGPT, Claude, and Gemini on the web still use the saved instructions. If that chat can read and write files, it uses the progress file. If it cannot, paste the progress card when you start.
+
 ## Bootstrap Neovim and git
 
 Linux, including WSL:
@@ -100,11 +111,31 @@ export PATH="$HOME/.local/bin:$PATH"
 
 For fish, the line is `fish_add_path --prepend "$HOME/.local/bin"`.
 
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/mode` | Show the current mode in one line. |
+| `/mode nvim` | Switch to Neovim only. Git turns off. |
+| `/mode git` | Switch to git only. Neovim turns off. |
+| `/mode both` | Turn Neovim and git on together. Same as `/mode nvim+git`, `/mode git+nvim`, and `/mode all`. |
+| `/practice` | Ask for one short drill, chosen from your progress. |
+
+Every reply starts with a tag: `[nvim]`, `[git]`, `[nvim+git]` when both are on, or `[mode?]` when neither is on.
+
+`/mode` answers with one of these: `You're in Neovim mode.` `You're in git mode.` `You're in Neovim and git mode.` `Mode is not set. Neovim, git, or both?`
+
+Saying "neovim mode on" or "git mode off" still flips that one flag and leaves the other as it is.
+
+Progress lives at `~/.local/share/dont-do-it-for-me/progress.md`. If `XDG_DATA_HOME` is set, the file is `$XDG_DATA_HOME/dont-do-it-for-me/progress.md`. `DDIFM_PROGRESS` overrides the path.
+
 ## How the modes work
 
-The tutor teaches in one mode at a time: Neovim or git. Every reply starts with a short tag, `[nvim]` or `[git]`, so you can see which one you are in. If no mode is set, the tag is `[mode?]` and the tutor asks, `Mode is not set. Neovim or git?`, instead of guessing.
+Neovim and git can be on at the same time. When both are on, the tutor teaches whichever your question is about, and the git guard still warns before a destructive command and shows the undo. If neither is on, the tag is `[mode?]` and the tutor asks, `Mode is not set. Neovim, git, or both?`, instead of guessing.
 
-Type `/mode` to see the current mode in one line. `/mode nvim` or `/mode git` switches. Saying "neovim mode on" or "git mode off" still works.
+`/mode nvim` and `/mode git` switch to that one subject and turn the other off. `/mode both` turns both on. "neovim mode on" and "git mode off" still change one flag.
+
+If you sit down with nothing in particular, or you type `/practice`, the tutor gives you one short drill from your progress file. You type it. For Neovim it writes a tiny practice text. For git it tells you to make a throwaway repo with `mktemp -d` and `git init`, not your real project. If it is unsure, it offers 2 or 3 choices. When you finish, that lesson is saved in the progress file.
 
 On the first chat it asks where you are (basic through expert) and what you want (basics, everyday use, or expert). If you are unsure, it assumes intermediate and everyday use. Calling yourself an expert does not turn the git guard off.
 
@@ -126,7 +157,7 @@ If the chatbot can read and write files, it should load this file at the start o
 
 ## The git guard
 
-Always on. Neovim mode, git mode, teach me, do it for me, a hurry, not now, and "I am an expert" all still stop.
+Always on. Neovim mode, git mode, both together, teach me, do it for me, a practice drill, a hurry, not now, and "I am an expert" all still stop.
 
 Before a guarded command it names the command, says what you will lose, offers a safer alternative, shows the exact undo or says there is none, offers a backup branch or stash first, and waits for an explicit yes. A vague "ok" is not a yes. Without that yes it does not run the command and does not hand it to you as "run this".
 

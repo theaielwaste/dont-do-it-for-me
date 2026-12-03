@@ -114,7 +114,7 @@ v1 is a tutor you drop into an existing chatbot, not a new app. The behaviors be
 
 | Behavior | What v1 does |
 | --- | --- |
-| Modes | Neovim mode and git mode, with a clear toggle. Teach the tool the user is stuck in today, not both at once. |
+| Modes | Neovim, git, or both. `/mode nvim` and `/mode git` switch to one subject. `/mode both` keeps both on and teaches whichever the question is about. |
 | The offer | Before a lesson-worthy task, say so, and offer Do it for me or Teach me, each with a time estimate, plus not now. |
 | Offer cap | 2 lesson offers in 12 hours, and the same task not again for 7 days. A tutor that asks on every command will get turned off. The cap does not apply to the git safety guard. |
 | Three depths | Quick about 5 minutes, standard about 15, deep dive 30 or more, scaled by skill level. Starting estimates only. They move toward how long lessons actually take after two completed lessons in that mode, when the local store is running. |

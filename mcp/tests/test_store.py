@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -91,7 +92,7 @@ def test_get_mode_is_unknown_until_set(store):
     assert status["current_mode"] is None
     assert status["known"] is False
     assert status["mode_tag"] == "[mode?]"
-    assert status["message"] == "Mode is not set. Neovim or git?"
+    assert status["message"] == "Mode is not set. Neovim, git, or both?"
     assert not (store.progress_path.exists() and store.progress_path.read_text(encoding="utf-8").strip())
 
 
@@ -112,16 +113,117 @@ def test_set_mode_accepts_nvim_and_writes_progress(store):
     assert switched["current_mode"] == "git"
     assert switched["mode_tag"] == "[git]"
     assert switched["git_mode"] is True
-    assert switched["neovim_mode"] is True
+    assert switched["neovim_mode"] is False
 
 
-def test_both_mode_flags_leave_teaching_mode_unset(store):
+def test_set_mode_both_and_its_aliases(store):
     store.save_onboarding("basic", "basics", "hand", now=T0)
-    saved = store.set_modes(neovim=True, git=True, now=T0)
-    assert saved["neovim_mode"] is True
-    assert saved["git_mode"] is True
-    assert saved["current_mode"] is None
-    assert saved["mode_tag"] == "[mode?]"
+    status = store.set_mode("both", now=T0)
+    assert status["current_mode"] == "both"
+    assert status["mode_tag"] == "[nvim+git]"
+    assert status["message"] == "You're in Neovim and git mode."
+    assert status["neovim_mode"] is True
+    assert status["git_mode"] is True
+    text = store.progress_path.read_text(encoding="utf-8")
+    assert "current mode: both" in text
+    for alias in ("nvim+git", "git+nvim", "all"):
+        assert store.set_mode(alias, now=T0)["current_mode"] == "both"
+    only_git = store.set_mode("git", now=T0)
+    assert only_git["current_mode"] == "git"
+    assert only_git["neovim_mode"] is False
+    only_nvim = store.set_mode("neovim", now=T0)
+    assert only_nvim["current_mode"] == "nvim"
+    assert only_nvim["git_mode"] is False
+
+
+def test_subject_phrases_toggle_one_flag(store):
+    store.save_onboarding("basic", "basics", "hand", now=T0)
+    store.set_mode("git", now=T0)
+    both = store.set_modes(neovim=True, git=True, now=T0)
+    assert both["current_mode"] == "both"
+    assert both["mode_tag"] == "[nvim+git]"
+    assert both["neovim_mode"] is True
+    assert both["git_mode"] is True
+    nvim_only = store.set_modes(neovim=True, git=False, now=T0)
+    assert nvim_only["current_mode"] == "nvim"
+    assert nvim_only["git_mode"] is False
+    cleared = store.set_modes(neovim=False, git=False, now=T0)
+    assert cleared["current_mode"] is None
+    assert cleared["mode_tag"] == "[mode?]"
+
+
+def test_practice_lesson_is_recorded_for_one_subject(store):
+    store.save_onboarding("intermediate", "everyday", "own", now=T0)
+    store.set_mode("both", now=T0)
+    with pytest.raises(ValueError):
+        store.start_lesson("mix both subjects", "both", "quick", now=T0)
+    started = store.start_lesson("change a word with ciw", "neovim", "quick", now=T0)
+    store.complete_lesson(started["lesson_id"], 6, now=T0 + timedelta(minutes=6))
+    text = store.progress_path.read_text(encoding="utf-8")
+    assert "change a word with ciw" in text
+    assert "current mode: both" in text
+    profile = store.get_profile(now=T0 + timedelta(minutes=6))
+    assert profile["recent_lessons"][0]["topic"] == "change a word with ciw"
+    assert profile["recent_lessons"][0]["mode"] == "neovim"
+    assert profile["recent_lessons"][0]["completed"] is True
+
+
+def _legacy_db(path, *, neovim, git, current_mode, with_column):
+    conn = sqlite3.connect(path)
+    conn.execute(
+        """
+        CREATE TABLE profile (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          skill_level TEXT,
+          goal TEXT,
+          setup_path TEXT,
+          neovim_mode INTEGER NOT NULL DEFAULT 0,
+          git_mode INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT INTO profile (
+          id, skill_level, goal, setup_path, neovim_mode, git_mode, created_at, updated_at
+        ) VALUES (1, 'intermediate', 'everyday', 'own', ?, ?, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')
+        """,
+        (int(neovim), int(git)),
+    )
+    if with_column:
+        conn.execute("ALTER TABLE profile ADD COLUMN current_mode TEXT")
+        conn.execute("UPDATE profile SET current_mode = ?", (current_mode,))
+    conn.commit()
+    conn.close()
+
+
+def test_migrates_old_database_without_current_mode(tmp_path):
+    db = tmp_path / "learner.sqlite"
+    _legacy_db(db, neovim=True, git=True, current_mode=None, with_column=False)
+    profile = Store(db).get_profile(now=T0)
+    assert profile["current_mode"] == "both"
+    assert profile["mode_tag"] == "[nvim+git]"
+    assert profile["neovim_mode"] is True
+    assert profile["git_mode"] is True
+
+    single = tmp_path / "single.sqlite"
+    _legacy_db(single, neovim=False, git=True, current_mode=None, with_column=False)
+    migrated = Store(single).get_profile(now=T0)
+    assert migrated["current_mode"] == "git"
+    assert migrated["neovim_mode"] is False
+    assert migrated["git_mode"] is True
+
+
+def test_migrates_pick_one_row_with_both_flags(tmp_path):
+    db = tmp_path / "learner.sqlite"
+    _legacy_db(db, neovim=True, git=True, current_mode="git", with_column=True)
+    profile = Store(db).get_profile(now=T0)
+    assert profile["current_mode"] == "both"
+    assert profile["mode_tag"] == "[nvim+git]"
+    text = (tmp_path / "progress.md").read_text(encoding="utf-8")
+    assert "current mode: both" in text
 
 
 def test_imports_progress_file_when_sqlite_is_empty(tmp_path):
