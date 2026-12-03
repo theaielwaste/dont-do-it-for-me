@@ -55,7 +55,9 @@ bash scripts/bootstrap-macos.sh
 What the default does:
 
 - If Git is older than 2.43, install a newer one with the system package manager. On Ubuntu, that can mean the git-core PPA. A Git that is already new enough is left alone.
-- Install the latest stable Neovim from the official release, under `~/.local`, after checking the published sha256. A newer Neovim already on `PATH` is left alone. The system package is not deleted.
+- Install Neovim 0.12 or newer from the official release, under `~/.local`, after checking the published sha256. kickstart.nvim on master uses `vim.pack` and needs that version. An older `nvim` on `PATH`, including Ubuntu's apt 0.11.x package, is not left in front of the new binary. If the apt package is older than 0.12, the script asks before `sudo apt-get purge -y neovim`, because `/usr/bin/nvim` shadows `~/.local/bin/nvim` when it comes first. A non-interactive run prints the warning and does not remove the package unless `DDIFM_PURGE_APT_NEOVIM=yes`.
+- On Linux and WSL, install the `tree-sitter` CLI from the official GitHub release (`tree-sitter-linux-x64.gz` or `tree-sitter-linux-arm64.gz`) into `~/.local/bin`, or into `/usr/local/bin` when the script runs as root, after checking the published sha256. On macOS, install it with `brew install tree-sitter`. nvim-treesitter builds parsers by running that command.
+- Install a C compiler, `make`, `unzip`, `ripgrep` (`rg`), and `fd` when they are missing. On Debian and Ubuntu the `fd` package is `fd-find` and the binary is `fdfind`; the script links `~/.local/bin/fd`.
 - If `~/.config/nvim` has no files, clone [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim). It is one commented `init.lua`, which is why it is the default. The first `nvim` launch downloads plugins.
 - If a Neovim config is already there, copy it to a timestamped backup and leave the original alone. Kickstart is not installed over it. AstroNvim, LazyVim, and a custom config all count.
 - Set git defaults only when they are unset: ask for `user.name` and `user.email` on a terminal, `init.defaultBranch` `main`, and `pull.ff` `only` (a pull that is not a fast-forward stops). Nothing is invented. Existing values are not replaced.
@@ -68,7 +70,35 @@ Other flags:
 
 Backups go in `~/.local/share/dont-do-it-for-me/backups/`, one copy per distinct contents, with a timestamp in the name. To put one back, move your current config aside and copy the backup into its place. The script will not do that for you, because a restore would overwrite whatever is there now.
 
-The script does not edit your shell startup files. If `~/.local/bin` is not on `PATH`, it prints the one line to add.
+The script reads your login shell from `getent passwd`, then `$SHELL`, and appends one PATH line to `~/.zshrc`, `~/.bashrc`, or the fish config. It does not tell zsh to read `~/.bashrc`. Running it again does not add a second copy of that line.
+
+At the end it checks `nvim --version` (0.12 or newer), `tree-sitter --version`, the build tools, and that PATH line, and prints a pass/fail summary. A `FAIL` line includes a short fix. `--plain` still checks Neovim and the PATH line, and skips the kickstart tools.
+
+## Troubleshooting
+
+These three show up on a fresh kickstart.nvim install, including Ubuntu 26.04 on WSL. The bootstrap checks for them and prints a fix when one is still true.
+
+### `Invalid 'event': 'PackChanged'`
+
+kickstart.nvim on master uses `vim.pack`. That needs Neovim 0.12 or newer. Ubuntu's apt package is often 0.11.x. If that older `nvim` is the first one on `PATH`, the editor dies on startup with `Invalid 'event': 'PackChanged'`.
+
+Run the bootstrap again. It installs the official Neovim 0.12+ build under `~/.local` and puts `~/.local/bin` first in the login shell's startup file. If apt's `neovim` package is still older than 0.12, the script asks before `sudo apt-get purge -y neovim`. Purging is what stops `/usr/bin/nvim` from shadowing the new binary in a program that does not read that startup file. Check with `nvim --version`. Without a terminal, the script only prints the warning. `DDIFM_PURGE_APT_NEOVIM=yes` purges without a prompt.
+
+### `Error during "tree-sitter build": ENOENT 'tree-sitter'`
+
+nvim-treesitter on main runs the `tree-sitter` command to build parsers. A C compiler alone does not provide that command. The first plugin sync then fails with `Error during "tree-sitter build": ENOENT 'tree-sitter'`.
+
+On Linux and WSL the bootstrap installs the official release binary, `tree-sitter-linux-x64.gz` or `tree-sitter-linux-arm64.gz`, into `~/.local/bin` (or `/usr/local/bin` as root) after the sha256 check. On macOS it runs `brew install tree-sitter`. It also installs a C compiler, `make`, `unzip`, `ripgrep` (`rg`), and `fd`. Check with `tree-sitter --version`.
+
+### PATH landed in `~/.bashrc` but the shell is zsh
+
+The bootstrap asks `getent` for the login shell, then `$SHELL`, and writes one PATH line to `~/.zshrc`, `~/.bashrc`, or `~/.config/fish/config.fish`. It does not source `~/.bashrc` from zsh. If a previous attempt edited the wrong file, put this in `~/.zshrc` and open a new terminal:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+For fish, the line is `fish_add_path --prepend "$HOME/.local/bin"`.
 
 ## How the modes work
 
@@ -109,7 +139,7 @@ Before a guarded command it names the command, says what you will lose, offers a
 
 - Existing Neovim and git config is copied aside and not overwritten.
 - Git identity is asked for, only if unset, only on a terminal. It is not stored in this repo and not printed in the log.
-- The script will not pipe a remote installer into a shell. Neovim comes from the official release and is checked against the published sha256.
+- The script will not pipe a remote installer into a shell. Neovim and, on Linux and WSL, the tree-sitter CLI come from the official GitHub releases and are checked against the published sha256. macOS installs the tree-sitter CLI with Homebrew.
 - The memory file stays on the machine. See below.
 - Re-running the script is safe. An unchanged config does not get a second identical backup. Kickstart is not pulled over your edits.
 
