@@ -44,6 +44,23 @@ def test_tutor_docs_share_the_guard_setup_and_windows_rules():
     assert missing == []
 
 
+def test_readme_troubleshooting_covers_fresh_kickstart_failures():
+    readme = _text("README.md")
+    for phrase in (
+        "Invalid 'event': 'PackChanged'",
+        'ENOENT \'tree-sitter\'',
+        "tree-sitter-linux-x64.gz",
+        "tree-sitter-linux-arm64.gz",
+        "brew install tree-sitter",
+        "~/.zshrc",
+        "~/.bashrc",
+        "fish",
+        "0.12",
+        "sudo apt-get purge -y neovim",
+    ):
+        assert phrase in readme, phrase
+
+
 def test_readme_links_the_roadmap_and_marks_native_windows_out_of_scope():
     readme = _text("README.md")
     roadmap = _text("ROADMAP.md")
