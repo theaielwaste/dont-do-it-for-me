@@ -1,0 +1,20 @@
+{
+  "name": "swift",
+  "description": "Scaffold for Swift. Objective-C is a legacy track in this same module. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "swift",
+    "objective-c"
+  ],
+  "guards": [],
+  "aliases": [
+    "swift",
+    "objc",
+    "objective-c"
+  ],
+  "label": "Swift",
+  "display": "swift",
+  "mode_message": "You're in Swift mode.",
+  "always_on": false,
+  "order": 27
+}

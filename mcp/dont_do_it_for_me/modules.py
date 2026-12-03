@@ -143,16 +143,27 @@ def module_ids(root: Path | None = None) -> tuple[str, ...]:
     return tuple(item.name for item in load_modules(root))
 
 
+def combined_modules(modules: list[Module]) -> list[Module]:
+    """`/mode both` stays Neovim and git. Other modules are one subject at a time."""
+    by_name = {item.name: item for item in modules}
+    if "neovim" in by_name and "git" in by_name:
+        return [by_name["neovim"], by_name["git"]]
+    return list(modules)
+
+
 def both_tag(modules: list[Module]) -> str:
-    return "[" + "+".join(item.display for item in modules) + "]"
+    pair = combined_modules(modules)
+    return "[" + "+".join(item.display for item in pair) + "]"
 
 
 def both_message(modules: list[Module]) -> str:
-    return "You're in " + " and ".join(item.label for item in modules) + " mode."
+    pair = combined_modules(modules)
+    return "You're in " + " and ".join(item.label for item in pair) + " mode."
 
 
 def unset_message(modules: list[Module]) -> str:
-    return "Mode is not set. " + ", ".join(item.label for item in modules) + ", or both?"
+    pair = combined_modules(modules)
+    return "Mode is not set. " + ", ".join(item.label for item in pair) + ", or both?"
 
 
 def subject_aliases(modules: list[Module] | None = None) -> dict[str, str]:

@@ -1,0 +1,18 @@
+{
+  "name": "csharp",
+  "description": "Scaffold for C#. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "csharp"
+  ],
+  "guards": [],
+  "aliases": [
+    "csharp",
+    "cs"
+  ],
+  "label": "C#",
+  "display": "cs",
+  "mode_message": "You're in C# mode.",
+  "always_on": false,
+  "order": 24
+}

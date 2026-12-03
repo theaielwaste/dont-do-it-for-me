@@ -13,7 +13,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "mcp"))
 
-from dont_do_it_for_me.modules import Module, load_modules  # noqa: E402
+from dont_do_it_for_me.modules import Module, combined_modules, load_modules  # noqa: E402
 
 PITCH = (
     "A tutor framework for any chatbot that teaches you instead of doing it "
@@ -63,6 +63,26 @@ def _routing(modules: list[Module]) -> str:
 
 
 def render_modes(modules: list[Module]) -> str:
+    pair = combined_modules(modules)
+    text = _render_pair_modes(pair)
+    extras = [item for item in modules if item.name not in {one.name for one in pair}]
+    if not extras:
+        return text
+    lines = [
+        text,
+        "",
+        "Other modules are one subject at a time. `/mode both` stays Neovim and git.",
+    ]
+    for item in extras:
+        route = ""
+        routing = item.path / "routing.md"
+        if routing.is_file():
+            route = " " + _text(routing)
+        lines.append(f"`/mode {item.display}` is {item.label}.{route}")
+    return "\n".join(lines)
+
+
+def _render_pair_modes(modules: list[Module]) -> str:
     joined = " and ".join(item.label for item in modules)
     tag_bits = ", ".join(f"`{item.tag}` in {item.label} mode" for item in modules)
     combined = "[" + "+".join(item.display for item in modules) + "]"
@@ -110,9 +130,10 @@ def render_modes(modules: list[Module]) -> str:
 
 def render_body(modules: list[Module] | None = None) -> str:
     catalog = load_modules() if modules is None else modules
+    pair = combined_modules(catalog)
     core = (REPO / "core" / "rules.md").read_text(encoding="utf-8")
-    choices = ", ".join(item.label for item in catalog) + ", or both."
-    names = " or ".join(f"`{item.name}`" for item in catalog)
+    choices = ", ".join(item.label for item in pair) + ", or both."
+    names = " or ".join(f"`{item.name}`" for item in pair)
     lesson_mode = (
         f"Call `start_lesson` when a lesson starts. The lesson mode is {names}, "
         "even when both subjects are on. Pick the subject the lesson was about."

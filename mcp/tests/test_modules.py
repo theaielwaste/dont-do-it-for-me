@@ -1,5 +1,6 @@
 """Module discovery, manifest checks, and the generated tutor files."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,9 +10,26 @@ from dont_do_it_for_me.modules import ManifestError, load_modules, validate_mani
 REPO = Path(__file__).resolve().parents[2]
 
 
+BUILT = ("neovim", "git", "shell", "powershell", "python", "lua")
+SCAFFOLDS = (
+    "applescript",
+    "javascript",
+    "sql",
+    "java",
+    "csharp",
+    "html-css",
+    "rust",
+    "swift",
+    "autohotkey",
+    "dart",
+    "kotlin",
+)
+
+
 def test_discovers_neovim_and_git_and_skips_the_template():
     modules = load_modules()
-    assert [item.name for item in modules] == ["neovim", "git"]
+    names = [item.name for item in modules]
+    assert names[:2] == ["neovim", "git"]
     assert all(not item.path.name.startswith("_") for item in modules)
     git = modules[1]
     assert git.always_on is True
@@ -20,6 +38,42 @@ def test_discovers_neovim_and_git_and_skips_the_template():
     neovim = modules[0]
     assert neovim.always_on is False
     assert neovim.guards == ()
+    assert set(BUILT).issubset(names)
+    assert set(SCAFFOLDS).issubset(names)
+
+
+def test_every_module_json_matches_the_spec():
+    modules = {item.name: item for item in load_modules()}
+    aliases: dict[str, str] = {}
+    for item in modules.values():
+        data = json.loads((item.path / "module.json").read_text(encoding="utf-8"))
+        validate_manifest(data, directory=item.name)
+        assert (item.path / "lessons.md").is_file()
+        assert (item.path / "drills.md").is_file()
+        assert (item.path / "bootstrap.md").is_file()
+        assert (item.path / "routing.md").is_file()
+        if item.guards or item.always_on:
+            assert (item.path / "guards.md").is_file()
+        for alias in (item.name, *item.aliases):
+            key = alias.casefold()
+            assert aliases.get(key, item.name) == item.name, key
+            aliases[key] = item.name
+    shell = modules["shell"]
+    assert {"rm-rf", "chmod-recursive", "dd", "overwrite-redirect", "curl-pipe-sh"} <= set(shell.guards)
+    ps = modules["powershell"]
+    assert {"remove-item-recurse", "registry-write", "set-execution-policy"} <= set(ps.guards)
+    python = modules["python"]
+    assert {"pip-as-root", "delete-files"} <= set(python.guards)
+    assert modules["lua"].guards == ()
+    for name in SCAFFOLDS:
+        text = (modules[name].path / "lessons.md").read_text(encoding="utf-8")
+        assert "scaffold, contributions welcome" in text
+        assert "TODO:" in text
+        assert modules[name].guards == ()
+    js = (modules["javascript"].path / "lessons.md").read_text(encoding="utf-8")
+    assert "TypeScript" in js
+    swift = (modules["swift"].path / "lessons.md").read_text(encoding="utf-8")
+    assert "Objective-C" in swift
 
 
 def test_manifest_requires_the_spec_fields():

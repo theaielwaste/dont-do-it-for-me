@@ -12,6 +12,14 @@ Commit the module and the regenerated `SKILL.md` and `prompts/system-prompt.md`.
 
 Do not weaken a guard to make a lesson shorter. The git guard stays always on. A new guard should name the command, say what is lost, offer a safer step, show the undo or say there is none, and wait for a yes.
 
+## How to finish a scaffold module
+
+A scaffold is a folder whose `lessons.md` says `scaffold, contributions welcome` and lists TODO lines. The index is [modules/README.md](modules/README.md).
+
+1. Read [modules/SPEC.md](modules/SPEC.md) and `core/rules.md`. Show one example. The learner types the next one. You do not do the step for them.
+2. Replace the TODO outline in `lessons.md` with a real beginner-to-intermediate ladder. Write `drills.md` and `bootstrap.md`. Add `guards.md` and guard ids in `module.json` when a command can destroy files, history, or machine state.
+3. Take `scaffold, contributions welcome` off the lessons once they are real. Run `python scripts/build_tutor_docs.py` and commit the module plus the generated `SKILL.md` and `prompts/system-prompt.md`.
+
 Tests:
 
 ```bash

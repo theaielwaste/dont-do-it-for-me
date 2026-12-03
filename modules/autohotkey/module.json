@@ -1,0 +1,19 @@
+{
+  "name": "autohotkey",
+  "description": "Scaffold for AutoHotkey. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "autohotkey",
+    "windows"
+  ],
+  "guards": [],
+  "aliases": [
+    "autohotkey",
+    "ahk"
+  ],
+  "label": "AutoHotkey",
+  "display": "ahk",
+  "mode_message": "You're in AutoHotkey mode.",
+  "always_on": false,
+  "order": 28
+}

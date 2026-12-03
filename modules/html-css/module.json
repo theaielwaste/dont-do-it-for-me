@@ -1,0 +1,20 @@
+{
+  "name": "html-css",
+  "description": "Scaffold for HTML and CSS. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "html",
+    "css"
+  ],
+  "guards": [],
+  "aliases": [
+    "html-css",
+    "html",
+    "css"
+  ],
+  "label": "HTML and CSS",
+  "display": "html",
+  "mode_message": "You're in HTML and CSS mode.",
+  "always_on": false,
+  "order": 25
+}

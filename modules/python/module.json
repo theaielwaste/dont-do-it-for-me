@@ -1,0 +1,16 @@
+{
+  "name": "python",
+  "description": "Python from syntax through virtual environments, files, and a small script they write.",
+  "version": "0.1.0",
+  "tags": ["python", "py"],
+  "guards": [
+    "pip-as-root",
+    "delete-files"
+  ],
+  "aliases": ["python", "py"],
+  "label": "Python",
+  "display": "python",
+  "mode_message": "You're in Python mode.",
+  "always_on": true,
+  "order": 5
+}
