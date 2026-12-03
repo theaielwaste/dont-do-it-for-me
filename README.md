@@ -209,6 +209,10 @@ bash scripts/tests/bootstrap_test.sh
 
 CI runs those three. The bootstrap tests use a fake home directory. They do not touch your real config. macOS and a real WSL install are not executed in CI.
 
+## The build journey
+
+I write up building this as a journey series. The [project page](https://theaielwaste.io/projects/dont-do-it-for-me/) lists every post, so this file does not need a new link when another one comes out. The first post is [You pressed the j key too soon](https://theaielwaste.io/blog/you-pressed-the-j-key-too-soon/).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
