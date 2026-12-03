@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/ddifm-lockup-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/ddifm-lockup.svg">
+    <img alt="dont-do-it-for-me" src="assets/brand/ddifm-lockup.svg" width="720">
+  </picture>
+</p>
+
 # dont-do-it-for-me
 
 A tutor kit for Neovim and git. Point a chatbot at it and it teaches the step instead of doing the step for you. Doing it for you is a choice, not what happens when you hit enter.
@@ -190,6 +198,7 @@ Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or
 
 | Path | What it is |
 | --- | --- |
+| `assets/brand/` | Logo lockup, icon, social image, and the script that draws them |
 | `SKILL.md` | Tutor rules for an agent that loads skills |
 | `prompts/system-prompt.md` | The same rules, to paste into a chatbot |
 | `mcp/` | Optional local memory server, progress file helpers, and tests |
