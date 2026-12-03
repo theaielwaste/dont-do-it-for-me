@@ -1,7 +1,9 @@
 """SQLite memory for one local learner.
 
-The file holds skill, goal, setup path, mode flags, lesson timings, and offer
-timestamps. It does not hold a name, an email, or an account.
+The SQLite file holds skill, goal, setup path, the current teaching mode,
+mode flags, lesson timings, and offer timestamps. A matching progress.md
+file is kept next to it so a tutor without the server can still read and
+update progress. Neither file holds a name, an email, or an account.
 """
 
 from __future__ import annotations
@@ -19,6 +21,17 @@ from dont_do_it_for_me.estimates import (
     PACE_WINDOW,
     SKILL_LEVELS,
     estimate_menu,
+)
+from dont_do_it_for_me.progress import (
+    current_mode_from_flags,
+    default_progress_path,
+    display_mode,
+    mode_message,
+    mode_tag,
+    normalize_mode,
+    parse_progress,
+    render_progress,
+    resolve_current_mode,
 )
 
 GOALS = ("basics", "everyday", "expert")
@@ -53,8 +66,14 @@ def _stamp(moment: datetime) -> str:
 
 
 class Store:
-    def __init__(self, path: Path | None = None) -> None:
+    def __init__(self, path: Path | None = None, progress_path: Path | None = None) -> None:
         self.path = path or default_db_path()
+        if progress_path is not None:
+            self.progress_path = progress_path
+        elif path is not None:
+            self.progress_path = path.parent / "progress.md"
+        else:
+            self.progress_path = default_progress_path()
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -102,10 +121,28 @@ class Store:
             );
             """
         )
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(profile)")]
+        if "current_mode" not in columns:
+            conn.execute("ALTER TABLE profile ADD COLUMN current_mode TEXT")
+            conn.execute(
+                """
+                UPDATE profile
+                SET current_mode = 'neovim'
+                WHERE current_mode IS NULL AND neovim_mode = 1 AND git_mode = 0
+                """
+            )
+            conn.execute(
+                """
+                UPDATE profile
+                SET current_mode = 'git'
+                WHERE current_mode IS NULL AND neovim_mode = 0 AND git_mode = 1
+                """
+            )
 
     def get_profile(self, *, now: datetime | None = None) -> dict:
         moment = _utc(now)
         with self._connect() as conn:
+            self._import_progress_if_empty(conn)
             row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
             offers = self._offers_since(conn, moment - OFFER_WINDOW)
             recent = self._recent_lessons(conn, limit=10)
@@ -118,16 +155,22 @@ class Store:
             }
             samples = {mode: self._samples(conn, mode) for mode in MODES}
         skill = row["skill_level"] if row else None
+        neovim_mode = bool(row["neovim_mode"]) if row else False
+        git_mode = bool(row["git_mode"]) if row else False
+        stored_mode = row["current_mode"] if row else None
+        current = resolve_current_mode(stored_mode, neovim_mode, git_mode)
         menus = {
             mode: estimate_menu(skill, samples[mode], assumed_level=skill is None) for mode in MODES
         }
-        return {
+        profile = {
             "onboarded": bool(row and row["skill_level"] and row["goal"]),
             "skill_level": skill,
             "goal": row["goal"] if row else None,
             "setup_path": row["setup_path"] if row else None,
-            "neovim_mode": bool(row["neovim_mode"]) if row else False,
-            "git_mode": bool(row["git_mode"]) if row else False,
+            "current_mode": display_mode(current),
+            "mode_tag": mode_tag(current),
+            "neovim_mode": neovim_mode,
+            "git_mode": git_mode,
             "offers_last_12h": len(offers),
             "offer_cap": OFFER_CAP,
             "offer_window_hours": int(OFFER_WINDOW.total_seconds() // 3600),
@@ -136,6 +179,8 @@ class Store:
             "pace_factor": {mode: menus[mode]["pace_factor"] for mode in MODES},
             "recent_lessons": recent,
         }
+        self._write_progress()
+        return profile
 
     def save_onboarding(self, skill_level: str, goal: str, setup_path: str, *, now: datetime | None = None) -> dict:
         self._check(skill_level, SKILL_LEVELS, "skill_level")
@@ -143,6 +188,7 @@ class Store:
         self._check(setup_path, SETUP_PATHS, "setup_path")
         moment = _stamp(_utc(now))
         with self._connect() as conn:
+            self._import_progress_if_empty(conn)
             row = conn.execute("SELECT id FROM profile WHERE id = 1").fetchone()
             if row is None:
                 conn.execute(
@@ -175,12 +221,57 @@ class Store:
     def set_modes(self, *, neovim: bool, git: bool, now: datetime | None = None) -> dict:
         self._require_profile()
         moment = _stamp(_utc(now))
+        current = current_mode_from_flags(neovim, git)
         with self._connect() as conn:
             conn.execute(
-                "UPDATE profile SET neovim_mode = ?, git_mode = ?, updated_at = ? WHERE id = 1",
-                (int(neovim), int(git), moment),
+                """
+                UPDATE profile
+                SET neovim_mode = ?, git_mode = ?, current_mode = ?, updated_at = ?
+                WHERE id = 1
+                """,
+                (int(neovim), int(git), current, moment),
             )
         return self.get_profile(now=now)
+
+    def get_mode(self, *, now: datetime | None = None) -> dict:
+        profile = self.get_profile(now=now)
+        current = resolve_current_mode(
+            profile["current_mode"], profile["neovim_mode"], profile["git_mode"]
+        )
+        return {
+            "current_mode": display_mode(current),
+            "mode_tag": mode_tag(current),
+            "known": current is not None,
+            "neovim_mode": profile["neovim_mode"],
+            "git_mode": profile["git_mode"],
+            "message": mode_message(current),
+        }
+
+    def set_mode(self, mode: str, *, now: datetime | None = None) -> dict:
+        current = normalize_mode(mode)
+        moment = _stamp(_utc(now))
+        with self._connect() as conn:
+            self._import_progress_if_empty(conn)
+            self._ensure_profile_row(conn, moment)
+            if current == "neovim":
+                conn.execute(
+                    """
+                    UPDATE profile
+                    SET current_mode = ?, neovim_mode = 1, updated_at = ?
+                    WHERE id = 1
+                    """,
+                    (current, moment),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE profile
+                    SET current_mode = ?, git_mode = 1, updated_at = ?
+                    WHERE id = 1
+                    """,
+                    (current, moment),
+                )
+        return self.get_mode(now=now)
 
     def lesson_estimates(self, mode: str) -> dict:
         self._check(mode, MODES, "mode")
@@ -210,6 +301,7 @@ class Store:
                 (key, _stamp(moment)),
             )
             offer_id = int(cursor.lastrowid)
+        self._write_progress()
         return {"offer_id": offer_id, "task_key": key, "outcome": None}
 
     def resolve_offer(self, offer_id: int, outcome: str) -> dict:
@@ -221,6 +313,7 @@ class Store:
             if row["outcome"] is not None:
                 raise ValueError(f"offer {offer_id} is already marked {row['outcome']}")
             conn.execute("UPDATE offers SET outcome = ? WHERE id = ?", (outcome, offer_id))
+        self._write_progress()
         return {"offer_id": offer_id, "task_key": row["task_key"], "outcome": outcome}
 
     def start_lesson(self, topic: str, mode: str, depth: str, *, now: datetime | None = None) -> dict:
@@ -242,6 +335,7 @@ class Store:
                 (cleaned, mode, depth, estimated, _stamp(moment)),
             )
             lesson_id = int(cursor.lastrowid)
+        self._write_progress()
         return {
             "lesson_id": lesson_id,
             "topic": cleaned,
@@ -271,6 +365,7 @@ class Store:
             samples = self._samples(conn, row["mode"])
         skill = profile["skill_level"] if profile else None
         menu = estimate_menu(skill, samples, assumed_level=skill is None)
+        self._write_progress()
         return {
             "lesson_id": lesson_id,
             "mode": row["mode"],
@@ -282,9 +377,160 @@ class Store:
 
     def _require_profile(self) -> None:
         with self._connect() as conn:
+            self._import_progress_if_empty(conn)
             row = conn.execute("SELECT skill_level, goal FROM profile WHERE id = 1").fetchone()
         if row is None or not row["skill_level"] or not row["goal"]:
             raise ValueError("onboarding is not saved yet")
+
+    def _ensure_profile_row(self, conn: sqlite3.Connection, moment: str) -> None:
+        row = conn.execute("SELECT id FROM profile WHERE id = 1").fetchone()
+        if row is None:
+            conn.execute(
+                """
+                INSERT INTO profile (
+                  id, skill_level, goal, setup_path, neovim_mode, git_mode, current_mode,
+                  created_at, updated_at
+                ) VALUES (1, NULL, NULL, NULL, 0, 0, NULL, ?, ?)
+                """,
+                (moment, moment),
+            )
+
+    def _db_is_empty(self, conn: sqlite3.Connection) -> bool:
+        profile = conn.execute("SELECT id FROM profile WHERE id = 1").fetchone()
+        lessons = conn.execute("SELECT COUNT(*) AS n FROM lessons").fetchone()["n"]
+        offers = conn.execute("SELECT COUNT(*) AS n FROM offers").fetchone()["n"]
+        return profile is None and lessons == 0 and offers == 0
+
+    def _import_progress_if_empty(self, conn: sqlite3.Connection) -> None:
+        if not self.progress_path.is_file() or not self._db_is_empty(conn):
+            return
+        text = self.progress_path.read_text(encoding="utf-8")
+        if not text.strip():
+            return
+        data = parse_progress(text)
+        if not any(
+            [
+                data["skill_level"],
+                data["goal"],
+                data["setup_path"],
+                data["current_mode"],
+                data["neovim_mode"],
+                data["git_mode"],
+                data["lessons"],
+                data["offers"],
+            ]
+        ):
+            return
+        if data["skill_level"]:
+            self._check(data["skill_level"], SKILL_LEVELS, "skill_level")
+        if data["goal"]:
+            self._check(data["goal"], GOALS, "goal")
+        if data["setup_path"]:
+            self._check(data["setup_path"], SETUP_PATHS, "setup_path")
+        stamp = data["lessons"][0]["started_at"] if data["lessons"] else "1970-01-01T00:00:00Z"
+        if data["offers"] and (not data["lessons"] or data["offers"][0]["created_at"] < stamp):
+            stamp = data["offers"][0]["created_at"]
+        conn.execute(
+            """
+            INSERT INTO profile (
+              id, skill_level, goal, setup_path, neovim_mode, git_mode, current_mode,
+              created_at, updated_at
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                data["skill_level"],
+                data["goal"],
+                data["setup_path"],
+                int(data["neovim_mode"]),
+                int(data["git_mode"]),
+                data["current_mode"],
+                stamp,
+                stamp,
+            ),
+        )
+        for lesson in data["lessons"]:
+            self._check(lesson["mode"], MODES, "mode")
+            self._check(lesson["depth"], DEPTHS, "depth")
+            conn.execute(
+                """
+                INSERT INTO lessons (
+                  topic, mode, depth, estimated_minutes, actual_minutes, started_at, completed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self._topic(lesson["topic"]),
+                    lesson["mode"],
+                    lesson["depth"],
+                    lesson["estimated_minutes"],
+                    lesson["actual_minutes"],
+                    lesson["started_at"],
+                    lesson["completed_at"],
+                ),
+            )
+        for offer in data["offers"]:
+            if offer["outcome"] is not None:
+                self._check(offer["outcome"], OFFER_OUTCOMES, "outcome")
+            conn.execute(
+                "INSERT INTO offers (task_key, outcome, created_at) VALUES (?, ?, ?)",
+                (self._task_key(offer["task_key"]), offer["outcome"], offer["created_at"]),
+            )
+
+    def _write_progress(self) -> None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+            lessons = self._all_lessons(conn)
+            offers = self._all_offers(conn)
+        if row is None and not lessons and not offers:
+            return
+        neovim_mode = bool(row["neovim_mode"]) if row else False
+        git_mode = bool(row["git_mode"]) if row else False
+        stored_mode = row["current_mode"] if row else None
+        text = render_progress(
+            skill_level=row["skill_level"] if row else None,
+            goal=row["goal"] if row else None,
+            setup_path=row["setup_path"] if row else None,
+            current_mode=stored_mode,
+            neovim_mode=neovim_mode,
+            git_mode=git_mode,
+            lessons=lessons,
+            offers=offers,
+        )
+        self.progress_path.parent.mkdir(parents=True, exist_ok=True)
+        self.progress_path.write_text(text, encoding="utf-8")
+
+    def _all_lessons(self, conn: sqlite3.Connection) -> list[dict]:
+        rows = conn.execute(
+            """
+            SELECT topic, mode, depth, estimated_minutes, actual_minutes, started_at, completed_at
+            FROM lessons
+            ORDER BY id
+            """
+        ).fetchall()
+        return [
+            {
+                "topic": row["topic"],
+                "mode": row["mode"],
+                "depth": row["depth"],
+                "estimated_minutes": row["estimated_minutes"],
+                "actual_minutes": row["actual_minutes"],
+                "started_at": row["started_at"],
+                "completed_at": row["completed_at"],
+            }
+            for row in rows
+        ]
+
+    def _all_offers(self, conn: sqlite3.Connection) -> list[dict]:
+        rows = conn.execute(
+            "SELECT task_key, outcome, created_at FROM offers ORDER BY id"
+        ).fetchall()
+        return [
+            {
+                "task_key": row["task_key"],
+                "outcome": row["outcome"],
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ]
 
     def _should_offer(self, conn: sqlite3.Connection, task_key: str, moment: datetime) -> dict:
         latest = conn.execute(

@@ -18,7 +18,7 @@ Neovim in WSL does not share the Windows clipboard until you say so. `clip.exe` 
 
 ### 1. Paste a system prompt
 
-For ChatGPT, Claude, or any chatbot with a system box. Copy [prompts/system-prompt.md](prompts/system-prompt.md) in as the system message. This path is enough for the git guard. It does not remember you after the chat ends.
+For ChatGPT, Claude, or any chatbot with a system box. Copy [prompts/system-prompt.md](prompts/system-prompt.md) in as the system message. This path is enough for the git guard. If the chatbot can write files, it can remember you in the local progress file described below. If it cannot, paste the progress card at the start of a new chat.
 
 These steps are written so you can try them. They have not been verified on each product yet. Cursor, Claude, and ChatGPT are the clients worth testing. Everywhere else is best effort.
 
@@ -28,7 +28,7 @@ Copy [SKILL.md](SKILL.md) to a skills folder the agent reads, as `dont-do-it-for
 
 ### 3. Optional memory server
 
-A small local program that remembers skill level, goal, setup path, lesson times, and how often a lesson was offered. Estimates can move toward how long lessons actually take. Details, install, and run steps are in [mcp/README.md](mcp/README.md).
+A small local program that remembers skill level, goal, setup path, the current mode, lesson times, and how often a lesson was offered. It keeps the same progress file in step with a SQLite file. Estimates can move toward how long lessons actually take. Details, install, and run steps are in [mcp/README.md](mcp/README.md).
 
 ```bash
 python -m pip install -e "./mcp[dev]"
@@ -102,7 +102,9 @@ For fish, the line is `fish_add_path --prepend "$HOME/.local/bin"`.
 
 ## How the modes work
 
-Neovim mode and git mode are switches. The tutor teaches the tool you are stuck in, not both in the same lesson.
+The tutor teaches in one mode at a time: Neovim or git. Every reply starts with a short tag, `[nvim]` or `[git]`, so you can see which one you are in. If no mode is set, the tag is `[mode?]` and the tutor asks, `Mode is not set. Neovim or git?`, instead of guessing.
+
+Type `/mode` to see the current mode in one line. `/mode nvim` or `/mode git` switches. Saying "neovim mode on" or "git mode off" still works.
 
 On the first chat it asks where you are (basic through expert) and what you want (basics, everyday use, or expert). If you are unsure, it assumes intermediate and everyday use. Calling yourself an expert does not turn the git guard off.
 
@@ -112,9 +114,15 @@ Before a step that is worth learning, it offers three choices, with a time on th
 - **Teach me** — you pick quick (about 5 minutes), standard (about 15), or a deep dive (30 or more) before skill and pace are applied. You type the commands. On a standard or deep lesson it asks what you ran. It cannot see your editor.
 - **Not now** — it does the task and skips the lesson.
 
-Those minute counts are the intermediate starting points. Basic lessons run longer, expert lessons shorter. After two finished lessons in that mode, the optional server moves the numbers toward how long they actually took. Without the server, the chat keeps a small progress card and a new chat forgets it.
+Those minute counts are the intermediate starting points. Basic lessons run longer, expert lessons shorter. After two finished lessons in that mode, the estimates can move toward how long they actually took.
 
 It will not offer a lesson on every command. The cap is 2 lesson offers in 12 hours, and the same task is not offered again for 7 days. **Not now** counts. The cap never applies to the git guard.
+
+## Progress file
+
+Progress lives in a plain file on your machine: `~/.local/share/dont-do-it-for-me/progress.md`. If `XDG_DATA_HOME` is set, the file is `$XDG_DATA_HOME/dont-do-it-for-me/progress.md`. You can point `DDIFM_PROGRESS` at another path. The file holds skill, goal, setup, the current mode, lesson times, and when a lesson was offered. It does not hold your name or email.
+
+If the chatbot can read and write files, it should load this file at the start of a chat and update it as you go. If it cannot, paste the card from the last chat, and save the updated card when you are done. The optional server also writes this file, next to its SQLite file. Delete the file (and `learner.sqlite`, if you use the server) to reset progress.
 
 ## The git guard
 
@@ -145,7 +153,7 @@ Before a guarded command it names the command, says what you will lose, offers a
 
 ## Privacy
 
-The optional server stores one SQLite file at `~/.local/share/dont-do-it-for-me/learner.sqlite` (or under `XDG_DATA_HOME`). It contains skill level, goal, setup path, which modes are on, lesson minute counts, and when a lesson was offered. It does not contain your name, your email, or an account. Nothing is sent off the machine. Delete that file to wipe progress. Backups of your Neovim and git config live next to it, under `backups/`, and those copies can contain whatever was already in your config.
+Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or under `XDG_DATA_HOME`). `progress.md` is the readable file. The optional server also keeps `learner.sqlite` and keeps the two in step. They contain skill level, goal, setup path, the current mode, which modes are on, lesson minute counts, and when a lesson was offered. They do not contain your name, your email, or an account. Nothing is sent off the machine. Delete those files to wipe progress. Backups of your Neovim and git config live next to them, under `backups/`, and those copies can contain whatever was already in your config.
 
 ## Layout
 
@@ -153,7 +161,7 @@ The optional server stores one SQLite file at `~/.local/share/dont-do-it-for-me/
 | --- | --- |
 | `SKILL.md` | Tutor rules for an agent that loads skills |
 | `prompts/system-prompt.md` | The same rules, to paste into a chatbot |
-| `mcp/` | Optional local memory server and its tests |
+| `mcp/` | Optional local memory server, progress file helpers, and tests |
 | `scripts/bootstrap-linux.sh` | Linux and WSL setup |
 | `scripts/bootstrap-wsl.sh` | Checks you are in WSL, then runs the Linux setup |
 | `scripts/bootstrap-macos.sh` | macOS setup |
