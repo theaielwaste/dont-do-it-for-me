@@ -18,10 +18,11 @@ from dont_do_it_for_me.git_safety import review_git_command as classify_git_comm
 from dont_do_it_for_me.store import Store
 
 INSTRUCTIONS = """\
-Local tutor memory for dont-do-it-for-me. The teaching rules and the git guard
-live in the skill or system prompt. The guard is always on, at every skill
-level, in Neovim mode, in git mode, and when both are on, including when the
-person asked you to do it for them.
+A tutor framework for any chatbot that teaches you instead of doing it for you.
+Neovim and git are the first modules. Local tutor memory for dont-do-it-for-me.
+The teaching rules and the git guard live in the skill or system prompt. The
+guard is always on, at every skill level, in Neovim mode, in git mode, and when
+both are on, including when the person asked you to do it for them.
 Before a command review_git_command marks guarded, stop. Say what will be lost,
 the safer alternative, the undo, and offer a backup branch or stash. Wait for
 an explicit yes to that exact command.
@@ -44,8 +45,6 @@ mcp = MCPServer(
 SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 Goal = Literal["basics", "everyday", "expert"]
 SetupPath = Literal["bootstrap", "hand", "own"]
-ModeName = Literal["neovim", "git"]
-TeachingMode = Literal["nvim", "neovim", "git", "both", "nvim+git", "git+nvim", "all"]
 Depth = Literal["quick", "standard", "deep"]
 OfferOutcome = Literal["teach", "do_it", "not_now"]
 Preference = Literal["examples", "hints", "own"]
@@ -93,7 +92,7 @@ def get_mode() -> dict:
 
 
 @mcp.tool()
-def set_mode(mode: TeachingMode) -> dict:
+def set_mode(mode: str) -> dict:
     """Switch to nvim, git, or both. nvim and git turn the other off. both, nvim+git, git+nvim, and all turn both on."""
     return _guard(_store().set_mode, mode)
 
@@ -105,7 +104,7 @@ def set_preference(preference: Preference) -> dict:
 
 
 @mcp.tool()
-def lesson_estimates(mode: ModeName) -> dict:
+def lesson_estimates(mode: str) -> dict:
     """Scaled time estimates for quick, standard, and deep lessons in one mode."""
     return _guard(_store().lesson_estimates, mode)
 
@@ -129,7 +128,7 @@ def resolve_lesson_offer(offer_id: int, outcome: OfferOutcome) -> dict:
 
 
 @mcp.tool()
-def start_lesson(topic: str, mode: ModeName, depth: Depth) -> dict:
+def start_lesson(topic: str, mode: str, depth: Depth) -> dict:
     """Open a lesson and store the estimate from the current profile and pace."""
     return _guard(_store().start_lesson, topic, mode, depth)
 

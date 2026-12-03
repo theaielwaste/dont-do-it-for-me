@@ -38,12 +38,18 @@ from dont_do_it_for_me.progress import (
 
 GOALS = ("basics", "everyday", "expert")
 SETUP_PATHS = ("bootstrap", "hand", "own")
-MODES = ("neovim", "git")
 OFFER_OUTCOMES = ("teach", "do_it", "not_now")
 OFFER_CAP = 2
 OFFER_WINDOW = timedelta(hours=12)
 SAME_TASK_COOLDOWN = timedelta(days=7)
 TASK_KEY = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,80}$")
+
+
+def _lesson_modes() -> tuple[str, ...]:
+    """Lesson subjects are the installed modules, not a hardcoded pair."""
+    from dont_do_it_for_me.modules import module_ids
+
+    return module_ids()
 
 
 def default_db_path() -> Path:
@@ -182,16 +188,16 @@ class Store:
                     "SELECT COUNT(*) AS n FROM lessons WHERE mode = ? AND actual_minutes IS NOT NULL",
                     (mode,),
                 ).fetchone()["n"]
-                for mode in MODES
+                for mode in _lesson_modes()
             }
-            samples = {mode: self._samples(conn, mode) for mode in MODES}
+            samples = {mode: self._samples(conn, mode) for mode in _lesson_modes()}
         skill = row["skill_level"] if row else None
         neovim_mode = bool(row["neovim_mode"]) if row else False
         git_mode = bool(row["git_mode"]) if row else False
         stored_mode = row["current_mode"] if row else None
         current = resolve_current_mode(stored_mode, neovim_mode, git_mode)
         menus = {
-            mode: estimate_menu(skill, samples[mode], assumed_level=skill is None) for mode in MODES
+            mode: estimate_menu(skill, samples[mode], assumed_level=skill is None) for mode in _lesson_modes()
         }
         profile = {
             "onboarded": bool(row and row["skill_level"] and row["goal"]),
@@ -208,7 +214,7 @@ class Store:
             "offer_window_hours": int(OFFER_WINDOW.total_seconds() // 3600),
             "same_task_cooldown_days": SAME_TASK_COOLDOWN.days,
             "completed_lessons": counts,
-            "pace_factor": {mode: menus[mode]["pace_factor"] for mode in MODES},
+            "pace_factor": {mode: menus[mode]["pace_factor"] for mode in _lesson_modes()},
             "recent_lessons": recent,
         }
         self._write_progress()
@@ -314,7 +320,7 @@ class Store:
         return self.get_profile(now=now)
 
     def lesson_estimates(self, mode: str) -> dict:
-        self._check(mode, MODES, "mode")
+        self._check(mode, _lesson_modes(), "mode")
         with self._connect() as conn:
             row = conn.execute("SELECT skill_level FROM profile WHERE id = 1").fetchone()
             samples = self._samples(conn, mode)
@@ -358,7 +364,7 @@ class Store:
 
     def start_lesson(self, topic: str, mode: str, depth: str, *, now: datetime | None = None) -> dict:
         cleaned = self._topic(topic)
-        self._check(mode, MODES, "mode")
+        self._check(mode, _lesson_modes(), "mode")
         self._check(depth, DEPTHS, "depth")
         moment = _utc(now)
         with self._connect() as conn:
@@ -493,7 +499,7 @@ class Store:
             ),
         )
         for lesson in data["lessons"]:
-            self._check(lesson["mode"], MODES, "mode")
+            self._check(lesson["mode"], _lesson_modes(), "mode")
             self._check(lesson["depth"], DEPTHS, "depth")
             conn.execute(
                 """

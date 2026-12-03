@@ -1,0 +1,13 @@
+{
+  "name": "topic-name",
+  "description": "One sentence: what this topic teaches.",
+  "version": "0.1.0",
+  "tags": ["topic"],
+  "guards": [],
+  "aliases": ["topic"],
+  "label": "Topic",
+  "display": "topic",
+  "mode_message": "You're in Topic mode.",
+  "always_on": false,
+  "order": 50
+}

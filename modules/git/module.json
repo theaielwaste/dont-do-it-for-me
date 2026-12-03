@@ -1,0 +1,22 @@
+{
+  "name": "git",
+  "description": "Everyday git, and an always-on guard before commands that throw work away.",
+  "version": "0.1.0",
+  "tags": ["git"],
+  "guards": [
+    "reset-hard",
+    "clean",
+    "force-push",
+    "force-with-lease",
+    "rebase-or-amend-published",
+    "branch-force-delete",
+    "stash-drop",
+    "history-rewrite"
+  ],
+  "aliases": ["git"],
+  "label": "git",
+  "display": "git",
+  "mode_message": "You're in git mode.",
+  "always_on": true,
+  "order": 2
+}

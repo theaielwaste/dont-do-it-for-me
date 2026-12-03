@@ -1,5 +1,7 @@
 # Local memory server
 
+A tutor framework for any chatbot that teaches you instead of doing it for you. Neovim and git are the first modules. This process only remembers. It does not teach.
+
 Optional. The tutor works without it. The default store is a plain progress file, even when this server is not running:
 
 `~/.local/share/dont-do-it-for-me/progress.md`

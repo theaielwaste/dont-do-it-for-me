@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dont-do-it-for-me-mcp"
 version = "0.1.0"
-description = "Local learner profile, lesson timing, and git-command guard for the dont-do-it-for-me tutor."
+description = "A tutor framework for any chatbot that teaches you instead of doing it for you. Neovim and git are the first modules."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

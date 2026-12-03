@@ -15,25 +15,9 @@ from pathlib import Path
 from typing import Any
 
 # Lesson lines stay one subject. Combined mode is a teaching mode, not a lesson.
-SUBJECT_ALIASES = {"nvim": "neovim", "neovim": "neovim", "git": "git"}
-CURRENT_MODE_ALIASES = {
-    **SUBJECT_ALIASES,
-    "both": "both",
-    "nvim+git": "both",
-    "git+nvim": "both",
-    "all": "both",
-}
-# User-facing names for /mode, the reply tag, and the progress file.
-DISPLAY_MODE = {"neovim": "nvim", "git": "git", "both": "both"}
-MODE_TAG = {"neovim": "[nvim]", "git": "[git]", "both": "[nvim+git]"}
+# The names come from modules/. These two strings stay for the shipped pair.
 UNKNOWN_TAG = "[mode?]"
 UNKNOWN_MODE = "unset"
-MODE_MESSAGE = {
-    "neovim": "You're in Neovim mode.",
-    "git": "You're in git mode.",
-    "both": "You're in Neovim and git mode.",
-}
-UNKNOWN_MESSAGE = "Mode is not set. Neovim, git, or both?"
 # How the learner usually tackles a drill or Teach me lesson.
 PREFERENCES = ("examples", "hints", "own")
 
@@ -59,20 +43,53 @@ def default_progress_path() -> Path:
     return base / "dont-do-it-for-me" / "progress.md"
 
 
+def _catalog():
+    from dont_do_it_for_me.modules import (
+        both_message,
+        both_tag,
+        load_modules,
+        subject_aliases,
+        unset_message,
+    )
+
+    modules = load_modules()
+    return modules, subject_aliases(modules), both_message(modules), unset_message(modules), both_tag(modules)
+
+
+def _current_aliases(modules, subjects: dict[str, str]) -> dict[str, str]:
+    aliases = dict(subjects)
+    aliases["both"] = "both"
+    aliases["all"] = "both"
+    displays = [item.display for item in modules]
+    if len(displays) >= 2:
+        aliases["+".join(displays)] = "both"
+        aliases["+".join(reversed(displays))] = "both"
+    return aliases
+
+
 def normalize_mode(value: str) -> str:
-    """Lesson subject. Neovim and git stay separate here."""
+    """Lesson subject. One module, never the combined mode."""
+    modules, subjects, _, _, _ = _catalog()
     key = value.strip().casefold()
-    if key not in SUBJECT_ALIASES:
-        raise ValueError("mode must be nvim or git")
-    return SUBJECT_ALIASES[key]
+    if key not in subjects:
+        if {item.name for item in modules} == {"neovim", "git"}:
+            raise ValueError("mode must be nvim or git")
+        names = ", ".join(sorted(subjects))
+        raise ValueError(f"mode must be one of: {names}")
+    return subjects[key]
 
 
 def normalize_current_mode(value: str) -> str:
     """Teaching mode for /mode, including both subjects at once."""
+    modules, subjects, _, _, _ = _catalog()
+    aliases = _current_aliases(modules, subjects)
     key = value.strip().casefold()
-    if key in {UNKNOWN_MODE, "unknown", "none", ""} or key not in CURRENT_MODE_ALIASES:
-        raise ValueError("mode must be nvim, git, or both")
-    return CURRENT_MODE_ALIASES[key]
+    if key in {UNKNOWN_MODE, "unknown", "none", ""} or key not in aliases:
+        if {item.name for item in modules} == {"neovim", "git"}:
+            raise ValueError("mode must be nvim, git, or both")
+        names = ", ".join(sorted(aliases))
+        raise ValueError(f"mode must be one of: {names}")
+    return aliases[key]
 
 
 def try_normalize_mode(value: str | None) -> str | None:
@@ -87,19 +104,38 @@ def try_normalize_mode(value: str | None) -> str | None:
 def display_mode(mode: str | None) -> str | None:
     if mode is None:
         return None
-    return DISPLAY_MODE[mode]
+    if mode == "both":
+        return "both"
+    modules, _, _, _, _ = _catalog()
+    for item in modules:
+        if item.name == mode:
+            return item.display
+    raise KeyError(mode)
 
 
 def mode_tag(mode: str | None) -> str:
     if mode is None:
         return UNKNOWN_TAG
-    return MODE_TAG[mode]
+    if mode == "both":
+        modules, _, _, _, combined = _catalog()
+        return combined
+    modules, _, _, _, _ = _catalog()
+    for item in modules:
+        if item.name == mode:
+            return item.tag
+    raise KeyError(mode)
 
 
 def mode_message(mode: str | None) -> str:
+    modules, _, combined, unset, _ = _catalog()
     if mode is None:
-        return UNKNOWN_MESSAGE
-    return MODE_MESSAGE[mode]
+        return unset
+    if mode == "both":
+        return combined
+    for item in modules:
+        if item.name == mode:
+            return item.mode_message
+    raise KeyError(mode)
 
 
 def resolve_current_mode(

@@ -8,7 +8,7 @@
 
 # dont-do-it-for-me
 
-A tutor kit for Neovim and git. Point a chatbot at it and it teaches the step instead of doing the step for you. Doing it for you is a choice, not what happens when you hit enter.
+A tutor framework for any chatbot that teaches you instead of doing it for you. Neovim and git are the first modules. Doing it for you is a choice, not what happens when you hit enter.
 
 It is for people who already use a chatbot while they work, and who are not git experts. Everyday commits are familiar. `git reset --hard`, rebase, and force-push are not. The author is in that group.
 
@@ -199,8 +199,12 @@ Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or
 | Path | What it is |
 | --- | --- |
 | `assets/brand/` | Logo lockup, icon, social image, and the script that draws them |
-| `SKILL.md` | Tutor rules for an agent that loads skills |
-| `prompts/system-prompt.md` | The same rules, to paste into a chatbot |
+| `core/rules.md` | Shared tutor rules. No topic's command list lives here |
+| `modules/` | Topic modules. Neovim and git are the first two. `_template/` is the skeleton |
+| `SKILL.md` | Generated tutor rules, for an agent that loads skills |
+| `prompts/system-prompt.md` | The same rules, generated, to paste into a chatbot |
+| `scripts/build_tutor_docs.py` | Rebuilds those two files from core and the modules |
+| `CONTRIBUTING.md` | How to add a topic module |
 | `mcp/` | Optional local memory server, progress file helpers, and tests |
 | `scripts/bootstrap-linux.sh` | Linux and WSL setup |
 | `scripts/bootstrap-wsl.sh` | Checks you are in WSL, then runs the Linux setup |
@@ -212,11 +216,12 @@ Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or
 ```bash
 python -m pip install -e "./mcp[dev]"
 python -m pytest mcp/tests -q
+python scripts/build_tutor_docs.py --check
 shellcheck -x scripts/*.sh scripts/lib/*.sh scripts/tests/*.sh
 bash scripts/tests/bootstrap_test.sh
 ```
 
-CI runs those three. The bootstrap tests use a fake home directory. They do not touch your real config. macOS and a real WSL install are not executed in CI.
+CI runs those. The doc check fails if `SKILL.md` or the system prompt drifted from core and the modules. The bootstrap tests use a fake home directory. They do not touch your real config. macOS and a real WSL install are not executed in CI.
 
 ## The build journey
 
