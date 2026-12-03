@@ -1,0 +1,52 @@
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+
+REQUIRED = [
+    "always on",
+    "git reset --hard",
+    "--force-with-lease",
+    "git clean",
+    "git stash drop",
+    "git stash clear",
+    "filter-branch",
+    "git branch -D",
+    "kickstart",
+    "--plain",
+    "pull.ff",
+    "win32yank",
+    "clip.exe",
+    "https://learn.microsoft.com/en-us/windows/wsl/install",
+    "12 hours",
+    "not now",
+    "Do it for me",
+    "Teach me",
+]
+
+
+def _text(relative):
+    return (REPO / relative).read_text(encoding="utf-8")
+
+
+def test_tutor_docs_share_the_guard_setup_and_windows_rules():
+    files = {
+        "README.md": _text("README.md"),
+        "SKILL.md": _text("SKILL.md"),
+        "prompts/system-prompt.md": _text("prompts/system-prompt.md"),
+        "ROADMAP.md": _text("ROADMAP.md"),
+    }
+    missing = []
+    for name, text in files.items():
+        folded = text.casefold()
+        for phrase in REQUIRED:
+            if phrase.casefold() not in folded:
+                missing.append(f"{name} missing {phrase!r}")
+    assert missing == []
+
+
+def test_readme_links_the_roadmap_and_marks_native_windows_out_of_scope():
+    readme = _text("README.md")
+    roadmap = _text("ROADMAP.md")
+    assert "ROADMAP.md" in readme
+    assert "native Windows" in roadmap
+    assert "out of scope" in roadmap
