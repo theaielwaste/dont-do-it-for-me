@@ -18,6 +18,14 @@ It is for people who already use a chatbot while they work, and who are not git 
 
 The plan, the guard, and what is not in v1 yet are in [ROADMAP.md](ROADMAP.md).
 
+## Modules
+
+Built, with lessons: Neovim, git, the shell (bash, zsh, fish, and WSL), PowerShell, Python, and Lua.
+
+Scaffold, contributions welcome: AppleScript, JavaScript (TypeScript is in that module), SQL, Java, C#, HTML and CSS, Rust, Swift (Objective-C is the legacy track in that module), AutoHotkey, Dart, and Kotlin.
+
+The list and the file each one needs are in [modules/README.md](modules/README.md).
+
 ## Windows
 
 Native Windows is out of scope for v1. There is no PowerShell setup and no Git for Windows path.
@@ -204,7 +212,7 @@ Progress is stored on the machine, under `~/.local/share/dont-do-it-for-me/` (or
 | --- | --- |
 | `assets/brand/` | Logo lockup, icon, social image, and the script that draws them |
 | `core/rules.md` | Shared tutor rules. No topic's command list lives here |
-| `modules/` | Topic modules. Neovim and git are the first two. `_template/` is the skeleton |
+| `modules/` | Topic modules. Built ones have lessons. Scaffolds are outlines. See [modules/README.md](modules/README.md) |
 | `SKILL.md` | Generated tutor rules, for an agent that loads skills |
 | `prompts/system-prompt.md` | The same rules, generated, to paste into a chatbot |
 | `scripts/build_tutor_docs.py` | Rebuilds those two files from core and the modules |

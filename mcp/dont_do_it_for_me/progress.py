@@ -57,10 +57,12 @@ def _catalog():
 
 
 def _current_aliases(modules, subjects: dict[str, str]) -> dict[str, str]:
+    from dont_do_it_for_me.modules import combined_modules
+
     aliases = dict(subjects)
     aliases["both"] = "both"
     aliases["all"] = "both"
-    displays = [item.display for item in modules]
+    displays = [item.display for item in combined_modules(modules)]
     if len(displays) >= 2:
         aliases["+".join(displays)] = "both"
         aliases["+".join(reversed(displays))] = "both"
@@ -156,6 +158,10 @@ def resolve_current_mode(
         return "git"
     if stored == "both":
         return "both"
+    # Neovim and git are flag columns. Another module has no flag, so the
+    # stored name is the mode when both of those flags are off.
+    if stored and stored not in {"neovim", "git"}:
+        return stored
     return None
 
 

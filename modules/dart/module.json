@@ -1,0 +1,17 @@
+{
+  "name": "dart",
+  "description": "Scaffold for Dart. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "dart"
+  ],
+  "guards": [],
+  "aliases": [
+    "dart"
+  ],
+  "label": "Dart",
+  "display": "dart",
+  "mode_message": "You're in Dart mode.",
+  "always_on": false,
+  "order": 29
+}

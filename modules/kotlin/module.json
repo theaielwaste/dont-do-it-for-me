@@ -1,0 +1,17 @@
+{
+  "name": "kotlin",
+  "description": "Scaffold for Kotlin. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "kotlin"
+  ],
+  "guards": [],
+  "aliases": [
+    "kotlin"
+  ],
+  "label": "Kotlin",
+  "display": "kotlin",
+  "mode_message": "You're in Kotlin mode.",
+  "always_on": false,
+  "order": 30
+}

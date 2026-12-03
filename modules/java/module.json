@@ -1,0 +1,17 @@
+{
+  "name": "java",
+  "description": "Scaffold for Java. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "java"
+  ],
+  "guards": [],
+  "aliases": [
+    "java"
+  ],
+  "label": "Java",
+  "display": "java",
+  "mode_message": "You're in Java mode.",
+  "always_on": false,
+  "order": 23
+}

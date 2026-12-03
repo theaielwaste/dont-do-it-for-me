@@ -1,0 +1,19 @@
+{
+  "name": "applescript",
+  "description": "Scaffold for AppleScript on macOS. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "applescript",
+    "macos"
+  ],
+  "guards": [],
+  "aliases": [
+    "applescript",
+    "osascript"
+  ],
+  "label": "AppleScript",
+  "display": "applescript",
+  "mode_message": "You're in AppleScript mode.",
+  "always_on": false,
+  "order": 20
+}

@@ -1,0 +1,17 @@
+{
+  "name": "rust",
+  "description": "Scaffold for Rust. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "rust"
+  ],
+  "guards": [],
+  "aliases": [
+    "rust"
+  ],
+  "label": "Rust",
+  "display": "rust",
+  "mode_message": "You're in Rust mode.",
+  "always_on": false,
+  "order": 26
+}

@@ -1,0 +1,13 @@
+{
+  "name": "lua",
+  "description": "Lua basics, then Neovim's init.lua, vim.opt, and keymaps, beside the neovim module.",
+  "version": "0.1.0",
+  "tags": ["lua", "neovim"],
+  "guards": [],
+  "aliases": ["lua"],
+  "label": "Lua",
+  "display": "lua",
+  "mode_message": "You're in Lua mode.",
+  "always_on": false,
+  "order": 6
+}

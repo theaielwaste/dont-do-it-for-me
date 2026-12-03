@@ -1,0 +1,17 @@
+{
+  "name": "sql",
+  "description": "Scaffold for SQL queries. Lessons are still a TODO list. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "sql"
+  ],
+  "guards": [],
+  "aliases": [
+    "sql"
+  ],
+  "label": "SQL",
+  "display": "sql",
+  "mode_message": "You're in SQL mode.",
+  "always_on": false,
+  "order": 22
+}

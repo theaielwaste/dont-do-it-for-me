@@ -1,0 +1,21 @@
+{
+  "name": "javascript",
+  "description": "Scaffold for JavaScript, with a TypeScript track in the same module. Contributions welcome.",
+  "version": "0.1.0",
+  "tags": [
+    "javascript",
+    "typescript"
+  ],
+  "guards": [],
+  "aliases": [
+    "javascript",
+    "js",
+    "typescript",
+    "ts"
+  ],
+  "label": "JavaScript",
+  "display": "js",
+  "mode_message": "You're in JavaScript mode.",
+  "always_on": false,
+  "order": 21
+}

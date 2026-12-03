@@ -1,0 +1,19 @@
+{
+  "name": "shell",
+  "description": "bash, zsh, and fish, including WSL, taught by showing one line and having them type the next.",
+  "version": "0.1.0",
+  "tags": ["shell", "bash", "zsh", "fish", "wsl"],
+  "guards": [
+    "rm-rf",
+    "chmod-recursive",
+    "dd",
+    "overwrite-redirect",
+    "curl-pipe-sh"
+  ],
+  "aliases": ["shell", "sh", "bash", "zsh", "fish"],
+  "label": "the shell",
+  "display": "shell",
+  "mode_message": "You're in shell mode.",
+  "always_on": true,
+  "order": 3
+}

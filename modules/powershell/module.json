@@ -1,0 +1,17 @@
+{
+  "name": "powershell",
+  "description": "PowerShell cmdlets, pipeline objects, profiles, execution policy, scripts, and the registry.",
+  "version": "0.1.0",
+  "tags": ["powershell", "pwsh", "windows", "registry"],
+  "guards": [
+    "remove-item-recurse",
+    "registry-write",
+    "set-execution-policy"
+  ],
+  "aliases": ["powershell", "pwsh", "ps"],
+  "label": "PowerShell",
+  "display": "ps",
+  "mode_message": "You're in PowerShell mode.",
+  "always_on": true,
+  "order": 4
+}
