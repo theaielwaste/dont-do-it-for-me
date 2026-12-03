@@ -10,6 +10,8 @@
 
 A tutor framework for any chatbot that teaches you instead of doing it for you. Neovim and git are the first modules. Doing it for you is a choice, not what happens when you hit enter.
 
+[Website](https://ddifm.io) · [Author's site](https://theaielwaste.io)
+
 It is for people who already use a chatbot while they work, and who are not git experts. Everyday commits are familiar. `git reset --hard`, rebase, and force-push are not. The author is in that group.
 
 The plan, the guard, and what is not in v1 yet are in [ROADMAP.md](ROADMAP.md).
