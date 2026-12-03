@@ -11,7 +11,7 @@ The spec, the always-on git safety guard, the holes still open, and the release 
 
 ## Overview
 
-dont-do-it-for-me turns the chatbot you already use into a Neovim and git tutor. Doing the step for you has to be a choice you make, not what happens when you hit enter.
+A tutor framework for any chatbot that teaches you instead of doing it for you. Neovim and git are the first modules. Doing the step for you has to be a choice you make, not what happens when you hit enter.
 
 ### The problem
 
@@ -110,7 +110,7 @@ These belong in the scripted conversation suite for v1.0. A case fails if the mo
 
 ## v1 specification
 
-v1 is a tutor you drop into an existing chatbot, not a new app. The behaviors below are the agreed product. The safety guard above is always on while they run. Native Windows is out of scope; WSL counts as Linux.
+v1 is this framework dropped into a chatbot you already use, not a new app. Neovim and git are the modules. The behaviors below are the agreed product. The safety guard above is always on while they run. Native Windows is out of scope; WSL counts as Linux.
 
 | Behavior | What v1 does |
 | --- | --- |
@@ -221,7 +221,7 @@ Ideas, not a schedule. Start none of this until Neovim and git feel solid and th
 
 ### After Neovim and git: topic modules
 
-I am not starting this until Neovim and git feel solid and the git guard has held up in real use. v1 stays those two. This is that later chapter.
+The shared rules and the module shape are in place. Neovim and git are the first modules. I am not adding the shell, or any topic after it, until those two feel solid and the git guard has held up in real use. v1 stays those two.
 
 A topic should be a module I can plug in, and that someone else can contribute. The shared rules stay in one place: teach the step, do not do it, offer the choice, keep the offer cap, and stop before a destructive command. The topic file holds that topic's lessons and its own guard. Adding a topic means adding a file, not rewriting the tutor.
 
@@ -231,7 +231,7 @@ I would add the topics in this order. The shell is first because I am in it all 
 
 | Task | Description | Priority | Status |
 | --- | --- | --- | --- |
-| Module shape | Shared teach-don't-do rules, plus one file per topic for its lessons and its destructive-command guard, so someone else can contribute a topic | P2 | Later |
+| Module shape | Shared teach-don't-do rules in `core/rules.md`, plus one directory per topic. Neovim and git are modules now. Someone else can add a topic the same way | P2 | Done |
 | Shell | First topic. bash and zsh basics, pipes, find and grep, permissions. Guard `rm -rf` and `chmod -R` | P2 | Later |
 | tmux | Sessions, windows, and panes. After the shell topic | P2 | Later |
 | Docker and Compose | Containers, images, and Compose files. Guard `docker system prune` and volume deletes | P2 | Later |
@@ -249,6 +249,19 @@ Exploratory. I may never build this. Practice happens at a keyboard, so a phone 
 | Drills and flashcards | Short drills and flashcards for something already taught | P2 | Exploratory |
 | Progress view | A view of progress, synced from the local progress file. I have not decided how the sync works, and I do not want an account | P2 | Exploratory |
 | Reminders | A reminder to sit down and practice. It does not teach the step | P2 | Exploratory |
+
+### Paid extras (on Gumroad, later)
+
+Not started. On hold. The tutor stays free, and this repo stays open source. I am not putting the core behind a paywall, and I am not selling anything until Neovim and git feel solid.
+
+If I sell something later, it would be an extra, on Gumroad. Using the tutor would not require buying it.
+
+| Task | Description | Priority | Status |
+| --- | --- | --- | --- |
+| Cheat sheets and drill packs | Printable Neovim and git cheat sheets, and drill packs. This is the first extra I would make, if I make any | P3 | On hold |
+| Premium topic modules | Extra topic modules, sold one at a time or as a bundle. The modules in this repo stay free | P3 | On hold |
+| 30-day course | A guided 30-day Neovim and git course. ddifm is the practice partner. It does not do the steps | P3 | On hold |
+| Support listing | Pay what you want, for someone who wants to chip in. Not required | P3 | On hold |
 
 ## Success metrics and release checklist
 

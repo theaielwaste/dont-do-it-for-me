@@ -1,0 +1,1 @@
+For Neovim, write a tiny practice text and have them edit it. Match the next motion to what the card does not show: `hjkl`, `gg` and `G`, yank and paste, and on WSL copying text out of Neovim, then `ciw`, `dap`, a count, `.`, or a small macro. On the hand path, stay with plain Neovim. Do not assume a plugin they have not installed.

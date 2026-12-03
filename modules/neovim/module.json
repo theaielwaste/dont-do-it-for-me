@@ -1,0 +1,13 @@
+{
+  "name": "neovim",
+  "description": "Motions, editing, and a backup-first Neovim setup.",
+  "version": "0.1.0",
+  "tags": ["neovim", "nvim", "editor"],
+  "guards": [],
+  "aliases": ["nvim", "neovim"],
+  "label": "Neovim",
+  "display": "nvim",
+  "mode_message": "You're in Neovim mode.",
+  "always_on": false,
+  "order": 1
+}
