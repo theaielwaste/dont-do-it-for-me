@@ -34,6 +34,8 @@ MODE_MESSAGE = {
     "both": "You're in Neovim and git mode.",
 }
 UNKNOWN_MESSAGE = "Mode is not set. Neovim, git, or both?"
+# How the learner usually tackles a drill or Teach me lesson.
+PREFERENCES = ("examples", "hints", "own")
 
 _LESSON_LINE = re.compile(
     r"^(?P<started>\S+)\s+\|\s+(?P<mode>\S+)\s+\|\s+(?P<depth>\S+)\s+\|\s+"
@@ -141,6 +143,18 @@ def flags_for_mode(mode: str | None) -> tuple[bool, bool]:
     return False, False
 
 
+def normalize_preference(value: str | None) -> str | None:
+    """Saved tackle choice. examples, hints, or own. Blank means unset."""
+    if value is None:
+        return None
+    text = value.strip().casefold()
+    if text in {"", "-"}:
+        return None
+    if text not in PREFERENCES:
+        raise ValueError("preference must be examples, hints, or own")
+    return text
+
+
 def on_off(value: bool) -> str:
     return "on" if value else "off"
 
@@ -164,6 +178,7 @@ def render_progress(
     git_mode: bool,
     lessons: list[dict[str, Any]],
     offers: list[dict[str, Any]],
+    preference: str | None = None,
 ) -> str:
     resolved = resolve_current_mode(current_mode, neovim_mode, git_mode)
     neovim_mode, git_mode = flags_for_mode(resolved)
@@ -178,6 +193,7 @@ def render_progress(
         f"current mode: {display_mode(resolved) or UNKNOWN_MODE}\n"
         f"neovim mode: {on_off(neovim_mode)}\n"
         f"git mode: {on_off(git_mode)}\n"
+        f"preference: {_dash(normalize_preference(preference))}\n"
         "\n"
         "lessons:\n"
         f"{lesson_lines}\n"
@@ -240,6 +256,7 @@ def parse_progress(text: str) -> dict[str, Any]:
         "current_mode": resolved,
         "neovim_mode": neovim,
         "git_mode": git,
+        "preference": normalize_preference(fields["preference"]) if "preference" in fields else None,
         "lessons": lessons,
         "offers": offers,
     }

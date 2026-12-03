@@ -46,6 +46,7 @@ async def test_tools_include_profile_and_guard(db_path):
         assert "save_onboarding" in names
         assert "get_mode" in names
         assert "set_mode" in names
+        assert "set_preference" in names
 
 
 @pytest.mark.anyio
@@ -92,6 +93,21 @@ async def test_mode_tools_switch_and_report(db_path):
         assert only["current_mode"] == "git"
         assert only["neovim_mode"] is False
         assert only["git_mode"] is True
+
+
+@pytest.mark.anyio
+async def test_set_preference_is_saved_on_the_card(db_path):
+    async with Client(mcp, raise_exceptions=True) as client:
+        await client.call_tool(
+            "save_onboarding",
+            {"skill_level": "basic", "goal": "basics", "setup_path": "hand"},
+        )
+        saved = _payload(await client.call_tool("set_preference", {"preference": "examples"}))
+        assert saved["preference"] == "examples"
+        progress = (db_path.parent / "progress.md").read_text(encoding="utf-8")
+        assert "preference: examples" in progress
+        again = _payload(await client.call_tool("get_learner", {}))
+        assert again["preference"] == "examples"
 
 
 @pytest.mark.anyio

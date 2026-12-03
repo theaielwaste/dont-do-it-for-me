@@ -6,7 +6,7 @@ Optional. The tutor works without it. The default store is a plain progress file
 
 If `XDG_DATA_HOME` is set, that directory is used instead. `DDIFM_PROGRESS` overrides the path.
 
-With the server, skill, goal, setup path, the current mode, lesson times, and the offer cap also live in SQLite, on this machine only:
+With the server, skill, goal, setup path, the current mode, lesson times, the offer cap, and the tackle preference also live in SQLite, on this machine only:
 
 `~/.local/share/dont-do-it-for-me/learner.sqlite`
 
@@ -44,6 +44,7 @@ Or, from a virtualenv, `python -m dont_do_it_for_me`. These client steps are wri
 - `save_onboarding` — skill, goal, setup path
 - `set_setup_path`, `set_modes`
 - `get_mode`, `set_mode` — current mode (`nvim`, `git`, or `both`; also `nvim+git`, `git+nvim`, and `all`)
+- `set_preference` — usual way to tackle a drill or lesson: `examples`, `hints`, or `own`
 - `lesson_estimates` — quick, standard, and deep minutes for one mode
 - `should_offer_lesson`, `record_lesson_offer`, `resolve_lesson_offer`
 - `start_lesson`, `complete_lesson` — pass actual minutes only if the learner told you

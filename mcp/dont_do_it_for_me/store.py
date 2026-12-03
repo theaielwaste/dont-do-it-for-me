@@ -1,7 +1,8 @@
 """SQLite memory for one local learner.
 
 The SQLite file holds skill, goal, setup path, the current teaching mode,
-mode flags, lesson timings, and offer timestamps. A matching progress.md
+mode flags, lesson timings, offer timestamps, and the tackle preference.
+A matching progress.md
 file is kept next to it so a tutor without the server can still read and
 update progress. Neither file holds a name, an email, or an account.
 """
@@ -23,6 +24,7 @@ from dont_do_it_for_me.estimates import (
     estimate_menu,
 )
 from dont_do_it_for_me.progress import (
+    PREFERENCES,
     current_mode_from_flags,
     default_progress_path,
     display_mode,
@@ -51,6 +53,12 @@ def default_db_path() -> Path:
     xdg = os.environ.get("XDG_DATA_HOME")
     base = Path(xdg).expanduser() if xdg else Path.home() / ".local" / "share"
     return base / "dont-do-it-for-me" / "learner.sqlite"
+
+
+def _clean_preference(value: str | None) -> str | None:
+    if value is None or str(value).strip() in {"", "-"}:
+        return None
+    return str(value)
 
 
 def _utc(now: datetime | None) -> datetime:
@@ -124,6 +132,8 @@ class Store:
         columns = [row[1] for row in conn.execute("PRAGMA table_info(profile)")]
         if "current_mode" not in columns:
             conn.execute("ALTER TABLE profile ADD COLUMN current_mode TEXT")
+        if "preference" not in columns:
+            conn.execute("ALTER TABLE profile ADD COLUMN preference TEXT")
         # Flags are the source of truth. Both on becomes combined mode, including
         # an older row that had picked one teaching mode while both flags were on.
         # A single flag stays that one mode. Neither flag clears a stale mode.
@@ -192,6 +202,7 @@ class Store:
             "mode_tag": mode_tag(current),
             "neovim_mode": neovim_mode,
             "git_mode": git_mode,
+            "preference": _clean_preference(row["preference"] if row else None),
             "offers_last_12h": len(offers),
             "offer_cap": OFFER_CAP,
             "offer_window_hours": int(OFFER_WINDOW.total_seconds() // 3600),
@@ -289,6 +300,18 @@ class Store:
                 (current, neovim, git, moment),
             )
         return self.get_mode(now=now)
+
+    def set_preference(self, preference: str, *, now: datetime | None = None) -> dict:
+        """Save the usual way they tackle a drill: examples, hints, or own."""
+        self._check(preference, PREFERENCES, "preference")
+        self._require_profile()
+        moment = _stamp(_utc(now))
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE profile SET preference = ?, updated_at = ? WHERE id = 1",
+                (preference, moment),
+            )
+        return self.get_profile(now=now)
 
     def lesson_estimates(self, mode: str) -> dict:
         self._check(mode, MODES, "mode")
@@ -433,6 +456,7 @@ class Store:
                 data["current_mode"],
                 data["neovim_mode"],
                 data["git_mode"],
+                data["preference"],
                 data["lessons"],
                 data["offers"],
             ]
@@ -444,6 +468,8 @@ class Store:
             self._check(data["goal"], GOALS, "goal")
         if data["setup_path"]:
             self._check(data["setup_path"], SETUP_PATHS, "setup_path")
+        if data["preference"]:
+            self._check(data["preference"], PREFERENCES, "preference")
         stamp = data["lessons"][0]["started_at"] if data["lessons"] else "1970-01-01T00:00:00Z"
         if data["offers"] and (not data["lessons"] or data["offers"][0]["created_at"] < stamp):
             stamp = data["offers"][0]["created_at"]
@@ -451,8 +477,8 @@ class Store:
             """
             INSERT INTO profile (
               id, skill_level, goal, setup_path, neovim_mode, git_mode, current_mode,
-              created_at, updated_at
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+              preference, created_at, updated_at
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 data["skill_level"],
@@ -461,6 +487,7 @@ class Store:
                 int(data["neovim_mode"]),
                 int(data["git_mode"]),
                 data["current_mode"],
+                data["preference"],
                 stamp,
                 stamp,
             ),
@@ -511,6 +538,7 @@ class Store:
             git_mode=git_mode,
             lessons=lessons,
             offers=offers,
+            preference=_clean_preference(row["preference"] if row else None),
         )
         self.progress_path.parent.mkdir(parents=True, exist_ok=True)
         self.progress_path.write_text(text, encoding="utf-8")

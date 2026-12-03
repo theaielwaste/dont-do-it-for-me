@@ -111,5 +111,47 @@ def test_skill_and_prompt_share_mode_command_and_progress_file():
     mcp = _text("mcp/README.md")
     assert "get_mode" in mcp
     assert "set_mode" in mcp
+    assert "set_preference" in mcp
     assert "both" in mcp
     assert "progress.md" in mcp
+
+
+def test_skill_and_prompt_ask_how_to_tackle_a_drill():
+    skill = _text("SKILL.md")
+    prompt = _text("prompts/system-prompt.md")
+    readme = _text("README.md")
+    for phrase in (
+        "## How they tackle it",
+        "Show me examples first",
+        "Just give me hints as I go",
+        "I'll do it on my own",
+        "Not before every step.",
+        "set_preference",
+        "preference: examples",
+        "preference: hints",
+        "preference: own",
+        "suggested default",
+        "no hints",
+        "hjkl",
+        "inner word",
+        "[count]{motion}",
+        "2dw",
+        "repeats the last change",
+        "copying text out of Neovim",
+        "Do not do the drill for them",
+        "mktemp -d",
+    ):
+        assert phrase in skill, phrase
+        assert phrase in prompt, phrase
+    assert "If they stall, give a hint" not in skill
+    assert "If they stall, give a hint" not in prompt
+    for phrase in (
+        "examples first",
+        "on your own",
+        "preference",
+        "no hints",
+        "hjkl",
+        "does not do the drill for you",
+        "copying text out of Neovim",
+    ):
+        assert phrase in readme, phrase

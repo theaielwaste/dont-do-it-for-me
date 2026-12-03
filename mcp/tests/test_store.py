@@ -152,6 +152,21 @@ def test_subject_phrases_toggle_one_flag(store):
     assert cleared["mode_tag"] == "[mode?]"
 
 
+def test_preference_is_saved_and_written_to_the_card(store):
+    with pytest.raises(ValueError):
+        store.set_preference("hints", now=T0)
+    store.save_onboarding("basic", "basics", "hand", now=T0)
+    saved = store.set_preference("hints", now=T0)
+    assert saved["preference"] == "hints"
+    text = store.progress_path.read_text(encoding="utf-8")
+    assert "preference: hints" in text
+    switched = store.set_preference("own", now=T0)
+    assert switched["preference"] == "own"
+    assert "preference: own" in store.progress_path.read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        store.set_preference("wizard", now=T0)
+
+
 def test_practice_lesson_is_recorded_for_one_subject(store):
     store.save_onboarding("intermediate", "everyday", "own", now=T0)
     store.set_mode("both", now=T0)
@@ -241,3 +256,32 @@ def test_imports_progress_file_when_sqlite_is_empty(tmp_path):
     assert profile["current_mode"] == "git"
     assert profile["git_mode"] is True
     assert profile["recent_lessons"][0]["topic"] == "status"
+    assert profile["preference"] is None
+
+
+def test_imports_preference_from_progress_file(tmp_path):
+    progress = """\
+ddifm progress
+
+skill: intermediate
+goal: everyday
+setup: own
+current mode: nvim
+neovim mode: on
+git mode: off
+preference: examples
+
+lessons:
+(none yet)
+
+offers:
+(none yet)
+"""
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "progress.md").write_text(progress, encoding="utf-8")
+    profile = Store(empty / "learner.sqlite").get_profile(now=T0)
+    assert profile["preference"] == "examples"
+    assert profile["current_mode"] == "nvim"
+    text = (empty / "progress.md").read_text(encoding="utf-8")
+    assert "preference: examples" in text

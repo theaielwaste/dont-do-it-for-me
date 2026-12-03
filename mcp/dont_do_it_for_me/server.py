@@ -28,7 +28,8 @@ an explicit yes to that exact command.
 Windows is out of scope. Tell a Windows user to install WSL (Ubuntu) and work
 inside it. Do not invent a name or an email. Do not invent how long a lesson
 took. This file stays on the machine and stores skill, goal, setup path, modes,
-lesson minutes, offer times, and the current mode. A progress.md file is
+lesson minutes, offer times, the current mode, and a tackle preference
+(examples, hints, or own). A progress.md file is
 kept next to the SQLite file. Do not guess the mode: call get_mode, and if
 it is not set, ask Neovim, git, or both. Both on means teach whichever the
 question is about. The git guard still runs, and it still shows the undo.
@@ -47,6 +48,7 @@ ModeName = Literal["neovim", "git"]
 TeachingMode = Literal["nvim", "neovim", "git", "both", "nvim+git", "git+nvim", "all"]
 Depth = Literal["quick", "standard", "deep"]
 OfferOutcome = Literal["teach", "do_it", "not_now"]
+Preference = Literal["examples", "hints", "own"]
 
 
 def _store() -> Store:
@@ -62,7 +64,7 @@ def _guard(fn, *args, **kwargs):
 
 @mcp.tool()
 def get_learner() -> dict:
-    """Return the local learner profile, modes, offer count, and recent lessons."""
+    """Return the local learner profile, modes, tackle preference, offer count, and recent lessons."""
     return _guard(_store().get_profile)
 
 
@@ -94,6 +96,12 @@ def get_mode() -> dict:
 def set_mode(mode: TeachingMode) -> dict:
     """Switch to nvim, git, or both. nvim and git turn the other off. both, nvim+git, git+nvim, and all turn both on."""
     return _guard(_store().set_mode, mode)
+
+
+@mcp.tool()
+def set_preference(preference: Preference) -> dict:
+    """Save how they usually tackle a drill or lesson: examples, hints, or own."""
+    return _guard(_store().set_preference, preference)
 
 
 @mcp.tool()
