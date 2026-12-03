@@ -219,6 +219,37 @@ Ideas, not a schedule. Start none of this until Neovim and git feel solid and th
 | Community lessons | Shared exercises or skill-map contributions, still without turning this into a hosted SaaS tutor | P2 | Idea |
 | Habit coach | Optional Neovim plugin that notices a slow edit, such as `j` ten times instead of `10j`, or retyping instead of `ciw`, and hands that moment to the tutor as a lesson offer. Same offer cap and not now. It never performs the edit. Prior art is hardtime.nvim hint mode; users can install hardtime today alongside ddifm | P2 | Idea |
 
+### After Neovim and git: topic modules
+
+I am not starting this until Neovim and git feel solid and the git guard has held up in real use. v1 stays those two. This is that later chapter.
+
+A topic should be a module I can plug in, and that someone else can contribute. The shared rules stay in one place: teach the step, do not do it, offer the choice, keep the offer cap, and stop before a destructive command. The topic file holds that topic's lessons and its own guard. Adding a topic means adding a file, not rewriting the tutor.
+
+The guard is the same kind of stop as git. Name the command, say what it destroys, show the undo or say there isn't one, and wait for a yes.
+
+I would add the topics in this order. The shell is first because I am in it all day and I still hand the unfamiliar parts to a chatbot.
+
+| Task | Description | Priority | Status |
+| --- | --- | --- | --- |
+| Module shape | Shared teach-don't-do rules, plus one file per topic for its lessons and its destructive-command guard, so someone else can contribute a topic | P2 | Later |
+| Shell | First topic. bash and zsh basics, pipes, find and grep, permissions. Guard `rm -rf` and `chmod -R` | P2 | Later |
+| tmux | Sessions, windows, and panes. After the shell topic | P2 | Later |
+| Docker and Compose | Containers, images, and Compose files. Guard `docker system prune` and volume deletes | P2 | Later |
+| SQL | Queries. Guard `DELETE` and `UPDATE` without `WHERE`, and `DROP` | P2 | Later |
+| Regex, sed, and awk | Patterns, then sed and awk. The learner types them | P2 | Later |
+| Python basics | The learner writes the code. The tutor does not write it for them | P2 | Later |
+
+### After that: a phone companion
+
+Exploratory. I may never build this. Practice happens at a keyboard, so a phone is a companion, not the main tutor. It is not where a lesson runs.
+
+| Task | Description | Priority | Status |
+| --- | --- | --- | --- |
+| iPhone and Android app | A companion, not the tutor. Short practice only, on a phone, after the desktop tutor exists | P2 | Exploratory |
+| Drills and flashcards | Short drills and flashcards for something already taught | P2 | Exploratory |
+| Progress view | A view of progress, synced from the local progress file. I have not decided how the sync works, and I do not want an account | P2 | Exploratory |
+| Reminders | A reminder to sit down and practice. It does not teach the step | P2 | Exploratory |
+
 ## Success metrics and release checklist
 
 There are no user counts to report yet, and this plan does not invent any. Success is whether the tutor is still on after a week, whether people learn a step they can repeat, and whether a guarded command never slips through.
