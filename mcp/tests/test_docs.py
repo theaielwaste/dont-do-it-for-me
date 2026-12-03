@@ -67,3 +67,27 @@ def test_readme_links_the_roadmap_and_marks_native_windows_out_of_scope():
     assert "ROADMAP.md" in readme
     assert "native Windows" in roadmap
     assert "out of scope" in roadmap
+
+
+def test_skill_and_prompt_share_mode_command_and_progress_file():
+    skill = _text("SKILL.md")
+    prompt = _text("prompts/system-prompt.md")
+    readme = _text("README.md")
+    for phrase in (
+        "/mode",
+        "/mode nvim",
+        "/mode git",
+        "[nvim]",
+        "[git]",
+        "[mode?]",
+        "Mode is not set. Neovim or git?",
+        "progress.md",
+        "XDG_DATA_HOME",
+    ):
+        assert phrase in skill, phrase
+        assert phrase in prompt, phrase
+        assert phrase in readme, phrase
+    mcp = _text("mcp/README.md")
+    assert "get_mode" in mcp
+    assert "set_mode" in mcp
+    assert "progress.md" in mcp

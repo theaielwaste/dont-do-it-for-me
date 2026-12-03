@@ -27,7 +27,9 @@ an explicit yes to that exact command.
 Windows is out of scope. Tell a Windows user to install WSL (Ubuntu) and work
 inside it. Do not invent a name or an email. Do not invent how long a lesson
 took. This file stays on the machine and stores skill, goal, setup path, modes,
-lesson minutes, and offer times.
+lesson minutes, offer times, and the current teaching mode. A progress.md
+file is kept next to the SQLite file. Do not guess the mode: call get_mode,
+and if it is not set, ask Neovim or git.
 """
 
 mcp = MCPServer(
@@ -40,6 +42,7 @@ SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 Goal = Literal["basics", "everyday", "expert"]
 SetupPath = Literal["bootstrap", "hand", "own"]
 ModeName = Literal["neovim", "git"]
+TeachingMode = Literal["nvim", "neovim", "git"]
 Depth = Literal["quick", "standard", "deep"]
 OfferOutcome = Literal["teach", "do_it", "not_now"]
 
@@ -77,6 +80,18 @@ def set_setup_path(setup_path: SetupPath) -> dict:
 def set_modes(neovim: bool, git: bool) -> dict:
     """Turn Neovim mode and git mode on or off. The git guard ignores these flags."""
     return _guard(lambda: _store().set_modes(neovim=neovim, git=git))
+
+
+@mcp.tool()
+def get_mode() -> dict:
+    """Return the current teaching mode, the reply tag, and a one-line status."""
+    return _guard(_store().get_mode)
+
+
+@mcp.tool()
+def set_mode(mode: TeachingMode) -> dict:
+    """Switch the current teaching mode to nvim or git. Also accepts neovim."""
+    return _guard(_store().set_mode, mode)
 
 
 @mcp.tool()
@@ -145,10 +160,14 @@ Ask, in order:
    bootstrap (latest stable Neovim and kickstart.nvim, plus git defaults),
    hand (plain Neovim, no kickstart),
    or own (AstroNvim, LazyVim, or their own files — change nothing).
-4. Which mode for today? Neovim, git, or both flags on, but teach only the tool they are stuck in.
+4. Which mode for today? Neovim or git. If they want both flags on, still pick
+   one teaching mode for now. Do not guess. If they have not chosen, leave the
+   mode unset and ask.
 
 A self-reported expert still gets the git guard.
-Save the answers with save_onboarding and set_modes.
+Save the answers with save_onboarding, set_modes, and set_mode.
+Use get_mode or /mode to report the current mode. Start every reply with
+[nvim], [git], or [mode?] when the mode is not set.
 Do not invent a name or an email.
 """
 

@@ -29,6 +29,8 @@ def test_onboarding_and_modes_round_trip(store):
     assert saved["setup_path"] == "hand"
     assert saved["neovim_mode"] is True
     assert saved["git_mode"] is False
+    assert saved["current_mode"] == "nvim"
+    assert saved["mode_tag"] == "[nvim]"
 
 
 def test_rejects_unknown_skill_and_personal_fields_are_absent(store):
@@ -82,3 +84,58 @@ def test_cannot_invent_a_zero_minute_lesson(store):
     started = store.start_lesson("status", "git", "quick", now=T0)
     with pytest.raises(ValueError):
         store.complete_lesson(started["lesson_id"], 0, now=T0)
+
+
+def test_get_mode_is_unknown_until_set(store):
+    status = store.get_mode(now=T0)
+    assert status["current_mode"] is None
+    assert status["known"] is False
+    assert status["mode_tag"] == "[mode?]"
+    assert status["message"] == "Mode is not set. Neovim or git?"
+    assert not (store.progress_path.exists() and store.progress_path.read_text(encoding="utf-8").strip())
+
+
+def test_set_mode_accepts_nvim_and_writes_progress(store):
+    store.save_onboarding("intermediate", "everyday", "own", now=T0)
+    status = store.set_mode("nvim", now=T0)
+    assert status["current_mode"] == "nvim"
+    assert status["mode_tag"] == "[nvim]"
+    assert status["known"] is True
+    assert status["neovim_mode"] is True
+    assert status["message"] == "You're in Neovim mode."
+    text = store.progress_path.read_text(encoding="utf-8")
+    assert "current mode: nvim" in text
+    assert "neovim mode: on" in text
+    assert "name:" not in text
+    assert "email:" not in text
+    switched = store.set_mode("git", now=T0)
+    assert switched["current_mode"] == "git"
+    assert switched["mode_tag"] == "[git]"
+    assert switched["git_mode"] is True
+    assert switched["neovim_mode"] is True
+
+
+def test_both_mode_flags_leave_teaching_mode_unset(store):
+    store.save_onboarding("basic", "basics", "hand", now=T0)
+    saved = store.set_modes(neovim=True, git=True, now=T0)
+    assert saved["neovim_mode"] is True
+    assert saved["git_mode"] is True
+    assert saved["current_mode"] is None
+    assert saved["mode_tag"] == "[mode?]"
+
+
+def test_imports_progress_file_when_sqlite_is_empty(tmp_path):
+    source = Store(tmp_path / "learner.sqlite")
+    source.save_onboarding("advanced", "expert", "bootstrap", now=T0)
+    source.set_mode("git", now=T0)
+    source.start_lesson("status", "git", "quick", now=T0)
+    progress = (tmp_path / "progress.md").read_text(encoding="utf-8")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "progress.md").write_text(progress, encoding="utf-8")
+    imported = Store(empty / "learner.sqlite")
+    profile = imported.get_profile(now=T0)
+    assert profile["skill_level"] == "advanced"
+    assert profile["current_mode"] == "git"
+    assert profile["git_mode"] is True
+    assert profile["recent_lessons"][0]["topic"] == "status"

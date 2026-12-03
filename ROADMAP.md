@@ -145,7 +145,7 @@ These are the holes that will weaken the product if v1 ships around them. They a
 
 ### Where the scaffold stands on those gaps
 
-The local server stores progress in SQLite and can move estimates after two real lesson times. Without the server, the prompt keeps a pasteable progress card and says a new chat forgets it. There is still no file the prompt can update on its own.
+The default store is a local `progress.md` file, next to the optional SQLite file. The skill and the prompt tell the tutor to read and update that file, or to ask for a paste when it cannot touch files. The server keeps the two files in step and can move estimates after two real lesson times.
 
 Lesson-worthiness and the 2-in-12-hours cap are written into the skill and the prompt. They are not proven against a model.
 
@@ -188,7 +188,7 @@ Acceptance: the eval suite passes, including every safety case; bootstrap dry-ru
 | Lesson flow | Modes, lesson-worthy offer with estimates, not now, offer cap, three depths | P0 | Scaffolded in the skill, the prompt, and the server |
 | Onboarding and skill map | Quiz for skill and goal, plus a short Neovim and git curriculum the lessons follow | P0 | Quiz scaffolded. Skill map not started |
 | Setup paths | Bootstrap with kickstart on stable Neovim, teach me by hand with plain Neovim (`--plain`), or keep my setup. Always backup. Never overwrite. Windows users go to WSL. `clip.exe` and `win32yank` are documented, not installed | P0 | Scaffolded. Linux tests pass. macOS and a real WSL run are not in CI |
-| Progress without MCP | Local file store as the default, or a pasteable progress card if you refuse a store. MCP optional on top | P0 | Partial — pasteable card in the prompt, SQLite behind optional MCP. No store the prompt can update with the server off |
+| Progress without MCP | Local file store as the default, or a pasteable progress card if you refuse a store. MCP optional on top | P0 | Scaffolded — `progress.md` is the default store, with a paste fallback, and MCP keeps it in step with SQLite |
 | Try it first | Standard and deep lessons ask the user to try the command and show what they ran. No false claim of editor verification | P1 | Rule is in the prompt. Not covered by an eval |
 | Eval suite | Scripted conversations for safety, offers, caps, onboarding, and setup. Safety cases are blockers | P0 | Not started |
 | Client install docs | Tested steps for Cursor, Claude, and ChatGPT. Paste-in prompt documented as best effort elsewhere | P0 | Drafted, not tested on those clients |
